@@ -6,6 +6,7 @@ import '../../features/auth/ui/forgot_password_page.dart';
 import '../../features/auth/ui/login_page.dart';
 import '../../features/auth/ui/register_page.dart';
 import '../../features/auth/ui/reset_password_page.dart';
+import '../../features/auth/ui/verify_email_page.dart';
 import '../../features/courses/ui/pages/course_detail_page.dart';
 import '../../features/courses/ui/pages/courses_page.dart';
 import '../../features/courses/ui/pages/lesson_page.dart';
@@ -29,6 +30,7 @@ class AppRouter extends RootStackRouter {
   List<AutoRoute> get routes => [
     AutoRoute(page: RegisterRoute.page, path: '/register'),
     AutoRoute(page: LoginRoute.page, path: '/login'),
+    AutoRoute(page: VerifyEmailRoute.page, path: '/verify-email'),
     AutoRoute(page: ForgotPasswordRoute.page, path: '/forgot-password'),
     AutoRoute(page: ResetPasswordRoute.page, path: '/reset-password'),
     AutoRoute(page: CourseDetailsRoute.page, path: '/courses/:id'),

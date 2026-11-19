@@ -27,4 +27,3 @@ class ProfileDeleteError extends ProfileState {
 
   ProfileDeleteError(this.message);
 }
-

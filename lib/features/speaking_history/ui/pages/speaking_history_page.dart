@@ -54,6 +54,7 @@ class _SpeakingHistoryPageState extends State<SpeakingHistoryPage> {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('Speaking History')),
       body: SafeArea(
+        bottom: false,
         child: BlocBuilder<SpeakingHistoryBloc, SpeakingHistoryState>(
           builder: (context, state) => switch (state) {
             SpeakingHistoryInitial() || SpeakingHistoryLoading() => const Center(
@@ -86,7 +87,12 @@ class _List extends StatelessWidget {
           context.read<SpeakingHistoryBloc>().add(SpeakingHistoryFetch()),
       child: ListView.separated(
         controller: controller,
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        padding: EdgeInsets.fromLTRB(
+          24,
+          16,
+          24,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
         // One extra row carries the paging spinner.
         itemCount: state.lessons.length + (state.isLoadingMore ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: 12),

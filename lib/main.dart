@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/router/app_router.dart';
 import 'core/services/crash/crash_reporting.dart';
+import 'core/services/cache/response_cache.dart';
 import 'core/services/session/session_events.dart';
 import 'core/sl/injection.dart';
 import 'core/utils/app_bloc_observer.dart';
@@ -61,7 +62,8 @@ class _MyAppState extends State<MyApp> {
       // Expiry never goes through AuthRepository.logout, so the cached
       // transcripts have to be dropped from here too.
       sl<SpeakingAttemptStore>().clear();
-      _appRouter.replaceAll([const LoginRoute()]);
+      sl<ResponseCache>().clear();
+      _appRouter.replaceAll([LoginRoute()]);
     });
   }
 

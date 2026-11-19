@@ -1,5 +1,9 @@
 import 'lesson_model.dart';
 
+/// `progress_percent`, clamped to 0–100, or null when the backend omits it.
+int? parseProgressPercent(Object? value) =>
+    value is num ? value.round().clamp(0, 100) : null;
+
 class CourseModel {
   final String id;
   final String name;
@@ -7,6 +11,7 @@ class CourseModel {
   final String? previewUrl;
   final int lessonsCount;
   final List<LessonModel>? lessons;
+  final int? progressPercent;
 
   CourseModel({
     required this.id,
@@ -15,6 +20,7 @@ class CourseModel {
     required this.previewUrl,
     required this.lessonsCount,
     required this.lessons,
+    this.progressPercent,
   });
 
   factory CourseModel.fromJson(Map<String, dynamic> json) {
@@ -31,9 +37,12 @@ class CourseModel {
       previewUrl: json['preview_url'] as String?,
       lessonsCount: json['lessons_count'] as int,
       lessons: lessons,
+      progressPercent: parseProgressPercent(json['progress_percent']),
     );
   }
 
   @override
-  String toString() => 'CourseModel(id: $id, name: $name, lessons: $lessonsCount)';
+  String toString() =>
+      'CourseModel(id: $id, name: $name, lessons: $lessonsCount, '
+      'progress: $progressPercent)';
 }

@@ -11,16 +11,24 @@ class AuthApi {
   AuthApi(this.api);
 
   Future<TokenModel> login(String email, String password) async {
-    try {
-      final response = await api.post(
-        '/token/',
-        data: {'email': email, 'password': password},
-        putToken: false,
-      );
-      return TokenModel.fromJson(response.data as Json);
-    } catch (e) {
-      throw Exception(e);
-    }
+    // Not wrapped: the caller tells "email not verified" from a plain wrong
+    // password by the ApiException's server code.
+    final response = await api.post(
+      '/token/',
+      data: {'email': email, 'password': password},
+      putToken: false,
+    );
+    return TokenModel.fromJson(response.data as Json);
+  }
+
+  /// The answer is deliberately neutral — it never says whether the address
+  /// exists or is already verified.
+  Future<void> resendVerificationEmail(String email) async {
+    await api.post(
+      '/email-verification/resend/',
+      data: {'email': email},
+      putToken: false,
+    );
   }
 
   //{

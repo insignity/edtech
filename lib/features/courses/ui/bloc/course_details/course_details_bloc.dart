@@ -18,11 +18,19 @@ class CourseDetailsBloc extends Bloc<CourseDetailsEvent, CourseDetailsState> {
     CourseDetailsFetch event,
     Emitter<CourseDetailsState> emit,
   ) async {
-    emit(CourseDetailsLoading());
+    // Reloading the course already on screen (pull-to-refresh, coming back
+    // from a lesson) keeps it visible instead of blanking it. The bloc is
+    // shared by every course screen, so another course's content must not.
+    final current = state;
+    final sameCourse =
+        current is CourseDetailsLoaded && current.course.id == event.courseId;
+    if (!sameCourse) emit(CourseDetailsLoading());
     try {
-      final course = await repository.getCourseById(event.courseId);
-      final lessons = await repository.getLessons(event.courseId);
-      emit(CourseDetailsLoaded(course, lessons: lessons));
+      final course = await repository.getCourseById(
+        event.courseId,
+        forceRefresh: event.forceRefresh,
+      );
+      emit(CourseDetailsLoaded(course));
     } catch (e) {
       emit(CourseDetailsError(e.toString()));
     }

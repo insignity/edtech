@@ -29,18 +29,10 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
-        if (state is AuthSuccess) {
-          context.router.replaceAll([NavBarRoute()]);
-        } else if (state is AuthRegistered) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Account created successfully. Please sign in.'),
-              backgroundColor: AppColors.success,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-          );
-          context.router.replace(const LoginRoute());
+        if (state is AuthEmailVerificationRequired) {
+          // Replace, not push: the form holds a password and has no business
+          // being one back-swipe away.
+          context.router.replace(VerifyEmailRoute(email: state.email));
         } else if (state is AuthError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

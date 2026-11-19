@@ -1,5 +1,5 @@
+import 'package:edtech/core/services/cache/response_cache.dart';
 import 'package:edtech/core/utils/types.dart';
-import 'package:edtech/features/courses/models/lesson_model.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/utils/error_handler.dart';
@@ -9,26 +9,71 @@ import '../models/courses_model.dart';
 import '../models/lesson_playback_model.dart';
 
 class CoursesApi {
+  /// Everything under this prefix goes stale together when progress changes.
+  static const _cachePrefix = 'courses';
+
   final ApiClient api;
+  final ResponseCache cache;
 
-  CoursesApi(this.api);
+  CoursesApi(this.api, this.cache);
 
-  Future<CoursesModel> getAllCourses() async {
+  Future<CoursesModel> getAllCourses({bool forceRefresh = false}) async {
     return guard<CoursesModel>(() async {
-      final response = await api.get('/courses/');
-      final result = CoursesModel.fromJson(response.data as Json);
+      final result = await _cached(
+        key: _cachePrefix,
+        path: '/courses/',
+        parse: CoursesModel.fromJson,
+        forceRefresh: forceRefresh,
+      );
       logger.i('-> $result');
       return result;
     });
   }
 
-  Future<CourseDetailsModel> getCourseById(String courseId) async {
+  Future<CourseDetailsModel> getCourseById(
+    String courseId, {
+    bool forceRefresh = false,
+  }) async {
     return guard<CourseDetailsModel>(() async {
-      final response = await api.get('/courses/$courseId');
-      final result = CourseDetailsModel.fromJson(response.data as Json);
+      final result = await _cached(
+        key: '$_cachePrefix/$courseId',
+        path: '/courses/$courseId/',
+        parse: CourseDetailsModel.fromJson,
+        forceRefresh: forceRefresh,
+      );
       logger.i('-> $result');
       return result;
     });
+  }
+
+  /// Serves a day-old response from [cache] when there is one, otherwise
+  /// fetches and stores it. A cached entry that no longer parses — the app
+  /// was updated and the model changed — is dropped and refetched.
+  Future<T> _cached<T>({
+    required String key,
+    required String path,
+    required T Function(Json json) parse,
+    required bool forceRefresh,
+  }) async {
+    if (!forceRefresh) {
+      final hit = await cache.read(key);
+      if (hit is Json) {
+        try {
+          final result = parse(hit);
+          logger.i('cache hit: $key');
+          return result;
+        } catch (e) {
+          logger.w('Cached $key no longer parses, refetching: $e');
+          await cache.remove(key);
+        }
+      }
+    }
+
+    final response = await api.get(path);
+    final json = response.data as Json;
+    final result = parse(json);
+    await cache.write(key, json);
+    return result;
   }
 
   /// Must be called fresh every time a lesson's video is opened — the signed
@@ -45,19 +90,8 @@ class CoursesApi {
   Future<void> completeLesson(String lessonId) async {
     return guard<void>(() async {
       await api.post('/lessons/$lessonId/complete/');
-    });
-  }
-
-  Future<List<LessonModel>> getLessons(String courseId) async {
-    return guard<List<LessonModel>>(() async {
-      final response = await api.get('/lessons/', params: {'course': courseId});
-      final data = response.data as Map<String, dynamic>;
-      final results = data['results'] as List<dynamic>;
-      final result = results
-          .map((e) => LessonModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-      logger.i('-> ${result.length} lessons');
-      return result;
+      // is_completed on the lesson and finished on the course just changed.
+      await cache.invalidatePrefix(_cachePrefix);
     });
   }
 }

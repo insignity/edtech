@@ -1,3 +1,4 @@
+import 'course_model.dart' show parseProgressPercent;
 import 'lesson_model.dart';
 
 class CourseDetailsModel {
@@ -7,6 +8,7 @@ class CourseDetailsModel {
   final String? previewUrl;
   final int lessonsCount;
   final List<LessonModel> lessons;
+  final int? progressPercent;
 
   CourseDetailsModel({
     required this.id,
@@ -15,6 +17,7 @@ class CourseDetailsModel {
     required this.previewUrl,
     required this.lessonsCount,
     required this.lessons,
+    this.progressPercent,
   });
 
   factory CourseDetailsModel.fromJson(Map<String, dynamic> json) {
@@ -29,6 +32,7 @@ class CourseDetailsModel {
       previewUrl: json['preview_url'] as String?,
       lessonsCount: json['lessons_count'] as int,
       lessons: lessons,
+      progressPercent: parseProgressPercent(json['progress_percent']),
     );
   }
 
@@ -39,6 +43,7 @@ class CourseDetailsModel {
     String? previewUrl,
     int? lessonsCount,
     List<LessonModel>? lessons,
+    int? progressPercent,
   }) {
     return CourseDetailsModel(
       id: id ?? this.id,
@@ -47,10 +52,12 @@ class CourseDetailsModel {
       previewUrl: previewUrl ?? this.previewUrl,
       lessonsCount: lessonsCount ?? this.lessonsCount,
       lessons: lessons ?? this.lessons,
+      progressPercent: progressPercent ?? this.progressPercent,
     );
   }
 
   @override
   String toString() =>
-      'CourseDetailsModel(id: $id, name: $name, lessons: ${lessons.length})';
+      'CourseDetailsModel(id: $id, name: $name, lessons: ${lessons.length}, '
+      'progress: $progressPercent)';
 }

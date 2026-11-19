@@ -1,6 +1,5 @@
 import 'package:edtech/features/courses/data/services/lessons_store_service.dart';
 import 'package:edtech/features/courses/models/courses_model.dart';
-import 'package:edtech/features/courses/models/lesson_model.dart';
 import 'package:edtech/features/courses/models/lesson_navigation.dart';
 
 import '../models/course_details_model.dart';
@@ -8,11 +7,13 @@ import '../models/lesson_playback_model.dart';
 import 'courses_api.dart';
 
 abstract class CoursesRepository {
-  Future<CoursesModel> getAllCourses();
+  /// Served from a day-long cache unless [forceRefresh] is set.
+  Future<CoursesModel> getAllCourses({bool forceRefresh = false});
 
-  Future<CourseDetailsModel> getCourseById(String courseId);
-
-  Future<List<LessonModel>> getLessons(String courseId);
+  Future<CourseDetailsModel> getCourseById(
+    String courseId, {
+    bool forceRefresh = false,
+  });
 
   Future<void> completeLesson(String lessonId);
 
@@ -30,22 +31,23 @@ class CoursesRepositoryImpl implements CoursesRepository {
   CoursesRepositoryImpl(this.api, this.lessonsStore);
 
   @override
-  Future<CoursesModel> getAllCourses() async {
-    final result = await api.getAllCourses();
-    return result;
+  Future<CoursesModel> getAllCourses({bool forceRefresh = false}) {
+    return api.getAllCourses(forceRefresh: forceRefresh);
   }
 
   @override
-  Future<CourseDetailsModel> getCourseById(String courseId) async {
-    final result = await api.getCourseById(courseId);
+  Future<CourseDetailsModel> getCourseById(
+    String courseId, {
+    bool forceRefresh = false,
+  }) async {
+    final result = await api.getCourseById(
+      courseId,
+      forceRefresh: forceRefresh,
+    );
+    // The course's own lessons are what Previous/Next in the lesson screen
+    // walk through — never a list that mixes in other courses.
+    lessonsStore.setLessons(result.lessons);
     return result;
-  }
-
-  @override
-  Future<List<LessonModel>> getLessons(String courseId) async {
-    final lessons = await api.getLessons(courseId);
-    lessonsStore.setLessons(lessons);
-    return lessons;
   }
 
   @override

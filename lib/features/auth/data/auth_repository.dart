@@ -1,3 +1,4 @@
+import 'package:edtech/core/services/cache/response_cache.dart';
 import 'package:edtech/core/utils/error_handler.dart';
 import 'package:edtech/features/auth/data/auth_api.dart';
 import 'package:edtech/features/recording/data/services/speaking_attempt_store.dart';
@@ -23,6 +24,8 @@ abstract class AuthRepository {
 
   Future<PasswordResetModel> forgotPassword(String email);
 
+  Future<void> resendVerificationEmail(String email);
+
   Future<void> resetPassword({
     required String uid,
     required String token,
@@ -34,8 +37,14 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthApi api;
   final TokenService tokenService;
   final SpeakingAttemptStore attemptStore;
+  final ResponseCache cache;
 
-  AuthRepositoryImpl(this.api, this.tokenService, this.attemptStore);
+  AuthRepositoryImpl(
+    this.api,
+    this.tokenService,
+    this.attemptStore,
+    this.cache,
+  );
 
   @override
   Future<TokenModel> login({
@@ -78,6 +87,8 @@ class AuthRepositoryImpl implements AuthRepository {
     await tokenService.deleteAll();
     // Cached attempts carry the previous learner's transcripts.
     attemptStore.clear();
+    // Cached courses carry the previous learner's progress.
+    await cache.clear();
   }
 
   @override
@@ -87,6 +98,11 @@ class AuthRepositoryImpl implements AuthRepository {
       logger.i('-> $result');
       return result;
     });
+  }
+
+  @override
+  Future<void> resendVerificationEmail(String email) {
+    return guard<void>(() => api.resendVerificationEmail(email));
   }
 
   @override

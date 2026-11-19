@@ -19,10 +19,9 @@ void main() {
     blocTest<CourseDetailsBloc, CourseDetailsState>(
       'emits [Loading, Loaded] with course and lessons',
       build: () {
-        when(() => repository.getCourseById('course-1'))
-            .thenAnswer((_) async => makeCourse());
-        when(() => repository.getLessons('course-1'))
-            .thenAnswer((_) async => [makeLesson()]);
+        when(
+          () => repository.getCourseById('course-1'),
+        ).thenAnswer((_) async => makeCourse(lessons: [makeLesson()]));
         return CourseDetailsBloc(repository);
       },
       act: (bloc) => bloc.add(CourseDetailsFetch('course-1')),
@@ -37,8 +36,9 @@ void main() {
     blocTest<CourseDetailsBloc, CourseDetailsState>(
       'emits [Loading, Error] when fetch fails',
       build: () {
-        when(() => repository.getCourseById(any()))
-            .thenThrow(Exception('network'));
+        when(
+          () => repository.getCourseById(any()),
+        ).thenThrow(Exception('network'));
         return CourseDetailsBloc(repository);
       },
       act: (bloc) => bloc.add(CourseDetailsFetch('course-1')),

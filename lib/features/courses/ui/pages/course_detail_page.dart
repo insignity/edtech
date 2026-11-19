@@ -1,4 +1,3 @@
-import 'package:auto_route/annotations.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:edtech/core/router/app_router.dart';
 import 'package:edtech/core/theme/app_themes.dart';
@@ -7,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/course_details/course_details_bloc.dart';
+import '../widgets/course_progress_bar.dart';
 
 @RoutePage()
 class CourseDetailsPage extends StatefulWidget {
@@ -25,6 +25,11 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   void initState() {
     bloc.add(CourseDetailsFetch(widget.id));
     super.initState();
+  }
+
+  Future<void> _refresh() async {
+    bloc.add(CourseDetailsFetch(widget.id, forceRefresh: true));
+    await bloc.stream.firstWhere((s) => s is! CourseDetailsLoading);
   }
 
   @override
@@ -46,12 +51,22 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.error),
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 48,
+                      color: AppColors.error,
+                    ),
                     const SizedBox(height: 16),
-                    Text(state.error, style: context.text.bodyMedium, textAlign: TextAlign.center),
+                    Text(
+                      state.error,
+                      style: context.text.bodyMedium,
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 16),
                     OutlinedButton.icon(
-                      onPressed: () => bloc.add(CourseDetailsFetch(widget.id)),
+                      onPressed: () => bloc.add(
+                        CourseDetailsFetch(widget.id, forceRefresh: true),
+                      ),
                       icon: const Icon(Icons.refresh),
                       label: const Text('Try again'),
                     ),
@@ -65,93 +80,111 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
           final course = loaded.course;
           final lessons = loaded.lessons;
 
-          return CustomScrollView(
-            slivers: [
-              // App bar with image
-              SliverAppBar(
-                expandedHeight: 240,
-                pinned: true,
-                backgroundColor: AppColors.white,
-                leading: GestureDetector(
-                  onTap: () => context.router.pop(),
-                  child: Container(
-                    margin: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 8,
-                        ),
-                      ],
+          return RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: _refresh,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // App bar with image
+                SliverAppBar(
+                  expandedHeight: 240,
+                  pinned: true,
+                  backgroundColor: AppColors.white,
+                  leading: GestureDetector(
+                    onTap: () => context.router.pop(),
+                    child: Container(
+                      margin: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 8,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: AppColors.darkText,
+                      ),
                     ),
-                    child: const Icon(Icons.arrow_back_rounded, color: AppColors.darkText),
+                  ),
+                  flexibleSpace: FlexibleSpaceBar(
+                    background: course.previewUrl != null
+                        ? Image.network(
+                            course.previewUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => _imageFallback(),
+                          )
+                        : _imageFallback(),
                   ),
                 ),
-                flexibleSpace: FlexibleSpaceBar(
-                  background: course.previewUrl != null
-                      ? Image.network(
-                          course.previewUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _imageFallback(),
-                        )
-                      : _imageFallback(),
-                ),
-              ),
 
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                  child: SafeArea(
-                    top: false,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                      Text(course.name, style: context.text.headlineSmall),
-                      const SizedBox(height: 16),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(course.name, style: context.text.headlineSmall),
+                          const SizedBox(height: 16),
 
-                      if (course.description != null) ...[
-                        Text('About this course', style: context.text.titleMedium),
-                        const SizedBox(height: 8),
-                        Text(
-                          course.description!,
-                          style: context.text.bodyLarge,
-                        ),
-                      ],
+                          if (course.progressPercent != null) ...[
+                            CourseProgressBar(percent: course.progressPercent!),
+                            const SizedBox(height: 16),
+                          ],
 
-                      // Lessons section
-                      if (lessons.isNotEmpty) ...[
-                        const SizedBox(height: 32),
-                        Text('Lessons', style: context.text.titleMedium),
-                        const SizedBox(height: 12),
-                      ],
-                    ],
-                  ),
+                          if (course.description != null) ...[
+                            Text(
+                              'About this course',
+                              style: context.text.titleMedium,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              course.description!,
+                              style: context.text.bodyLarge,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
 
-              // Lesson tiles
-              if (lessons.isNotEmpty)
-                SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
+                // Lesson tiles
+                if (lessons.isNotEmpty)
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
                       final lesson = lessons[index];
                       final isLast = index == lessons.length - 1;
                       return Padding(
-                        padding: EdgeInsets.fromLTRB(24, 0, 24, isLast ? 80 : 8),
+                        padding: EdgeInsets.fromLTRB(
+                          24,
+                          0,
+                          24,
+                          isLast ? 80 : 8,
+                        ),
                         child: _LessonTile(
                           number: index + 1,
                           lesson: lesson,
-                          onTap: () => context.router.push(LessonRoute(lessonId: lesson.id)),
+                          onTap: () async {
+                            await context.router.push(
+                              LessonRoute(lessonId: lesson.id),
+                            );
+                            // Progress may have moved while in the lesson.
+                            if (mounted)
+                              bloc.add(CourseDetailsFetch(widget.id));
+                          },
                         ),
                       );
-                    },
-                    childCount: lessons.length,
+                    }, childCount: lessons.length),
                   ),
-                ),
-            ],
+              ],
+            ),
           );
         },
       ),
@@ -203,7 +236,9 @@ class _LessonTile extends StatelessWidget {
               child: Center(
                 child: Text(
                   '$number',
-                  style: context.text.labelLarge!.copyWith(color: AppColors.primary),
+                  style: context.text.labelLarge!.copyWith(
+                    color: AppColors.primary,
+                  ),
                 ),
               ),
             ),
@@ -222,16 +257,29 @@ class _LessonTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.check_circle_rounded, size: 14, color: AppColors.success),
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          size: 14,
+                          color: AppColors.success,
+                        ),
                         const SizedBox(width: 4),
-                        Text('Completed', style: context.text.labelSmall!.copyWith(color: AppColors.success)),
+                        Text(
+                          'Completed',
+                          style: context.text.labelSmall!.copyWith(
+                            color: AppColors.success,
+                          ),
+                        ),
                       ],
                     ),
                   ],
                 ],
               ),
             ),
-            const Icon(Icons.play_circle_outline_rounded, color: AppColors.primary, size: 28),
+            const Icon(
+              Icons.play_circle_outline_rounded,
+              color: AppColors.primary,
+              size: 28,
+            ),
           ],
         ),
       ),

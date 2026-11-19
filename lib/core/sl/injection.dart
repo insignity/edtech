@@ -2,7 +2,9 @@ import 'package:edtech/core/api/api_client.dart';
 import 'package:edtech/core/api/rate_limit.dart';
 import 'package:edtech/core/constants/constants.dart';
 import 'package:edtech/core/router/guards/auth_guard.dart';
+import 'package:edtech/core/services/cache/response_cache.dart';
 import 'package:edtech/core/services/crash/crash_reporter.dart';
+import 'package:edtech/core/services/onboarding/onboarding_service.dart';
 import 'package:edtech/core/services/session/session_events.dart';
 import 'package:edtech/core/services/token/token_service.dart';
 import 'package:edtech/features/auth/data/auth_api.dart';
@@ -46,6 +48,11 @@ void injectServiceLocator(CrashReporter crashReporter) {
   //services
   sl.registerLazySingleton<TokenService>(() => TokenServiceImpl(sl()));
   sl.registerLazySingleton<SessionEvents>(() => SessionEvents());
+  sl.registerLazySingleton<OnboardingService>(() => OnboardingServiceImpl());
+
+  // Day-long copy of course data, so reopening a screen costs no request.
+  // Cleared on logout and session expiry — it holds per-learner progress.
+  sl.registerLazySingleton<ResponseCache>(() => FileResponseCache());
   sl.registerLazySingleton<LessonsStoreService>(() => LessonsStoreService());
 
   // Graded attempts never change, so reopening one from history is served from
@@ -77,7 +84,7 @@ void injectServiceLocator(CrashReporter crashReporter) {
 
   //repositories
   sl.registerLazySingleton<AuthRepository>(
-    () => AuthRepositoryImpl(sl(), sl(), sl()),
+    () => AuthRepositoryImpl(sl(), sl(), sl(), sl()),
   );
   sl.registerLazySingleton<ProfileRepository>(
     () => ProfileRepositoryImpl(sl()),
@@ -106,6 +113,6 @@ void injectServiceLocator(CrashReporter crashReporter) {
   //api
   sl.registerLazySingleton<AuthApi>(() => AuthApi(sl()));
   sl.registerLazySingleton<ProfileApi>(() => ProfileApi(sl()));
-  sl.registerLazySingleton<CoursesApi>(() => CoursesApi(sl()));
+  sl.registerLazySingleton<CoursesApi>(() => CoursesApi(sl(), sl()));
   sl.registerLazySingleton<SpeakingApi>(() => SpeakingApi(sl()));
 }

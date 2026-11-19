@@ -10,6 +10,7 @@ import '../../utils/my_logger.dart';
 class HttpLogInterceptor extends Interceptor {
   static const _sensitiveKeys = {
     'password',
+    'current_password',
     'new_password',
     'access',
     'refresh',
@@ -19,7 +20,9 @@ class HttpLogInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    logger.i('→ ${options.method} ${options.uri.path}${_preview(options.data)}');
+    logger.i(
+      '→ ${options.method} ${options.uri.path}${_preview(options.data)}',
+    );
     super.onRequest(options, handler);
   }
 

@@ -13,7 +13,13 @@ class ProfileApi {
     return UserModel.fromJson(response.data as Json);
   }
 
-  Future<void> deleteAccount() async {
-    await client.delete("/delete-account/");
+  /// The server wants the current password and the literal word DELETE, and
+  /// answers 202: the account is deactivated at once and its data is removed in
+  /// the background.
+  Future<void> deleteAccount({required String currentPassword}) async {
+    await client.delete(
+      "/delete-account/",
+      data: {'current_password': currentPassword, 'confirmation': 'DELETE'},
+    );
   }
 }

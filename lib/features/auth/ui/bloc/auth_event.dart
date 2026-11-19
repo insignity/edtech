@@ -32,6 +32,14 @@ class Login extends AuthEvent{
 
 class Logout extends AuthEvent {}
 
+class ResendVerificationEmail extends AuthEvent {
+  final String email;
+  ResendVerificationEmail({required this.email});
+
+  @override
+  String toString() => 'ResendVerificationEmail(email: $email)';
+}
+
 class ForgotPassword extends AuthEvent {
   final String email;
   ForgotPassword({required this.email});

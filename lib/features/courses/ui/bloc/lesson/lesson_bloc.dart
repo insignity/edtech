@@ -14,10 +14,7 @@ class LessonBloc extends Bloc<LessonEvent, LessonState> {
     on<LessonComplete>(_onComplete);
   }
 
-  Future<void> _onLoad(
-    LessonLoad event,
-    Emitter<LessonState> emit,
-  ) async {
+  Future<void> _onLoad(LessonLoad event, Emitter<LessonState> emit) async {
     try {
       final navigation = repository.getLessonNavigation(event.lessonId);
       emit(LessonLoaded(navigation));

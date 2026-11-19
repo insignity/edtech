@@ -109,16 +109,49 @@ Object _translate(DioException e) {
 class ApiException implements Exception {
   final String? message;
 
-  ApiException(this.message);
+  /// Null when the request never got an answer.
+  final int? statusCode;
+
+  /// The server's own text per field — `detail`, `non_field_errors`,
+  /// `current_password` and so on — first message of each. Empty when the
+  /// body was not a JSON object (an HTML error page, say).
+  final Map<String, String> fieldErrors;
+
+  ApiException(this.message, {this.statusCode, this.fieldErrors = const {}});
 
   factory ApiException.fromDio(DioException e) {
-    if (e.response != null) {
+    final response = e.response;
+    if (response != null) {
       return ApiException(
-        'Error ${e.response?.statusCode}: ${e.response?.data}',
+        'Error ${response.statusCode}: ${response.data}',
+        statusCode: response.statusCode,
+        fieldErrors: _fieldErrors(response.data),
       );
     } else {
       return ApiException(e.message);
     }
+  }
+
+  /// The first thing the server said about what was wrong, or null.
+  String? get serverMessage => fieldErrors.values.firstOrNull;
+
+  /// Sign-in with the right password but an address nobody has confirmed yet.
+  bool get isEmailNotVerified =>
+      statusCode == 401 && fieldErrors['code'] == 'email_not_verified';
+
+  static Map<String, String> _fieldErrors(Object? data) {
+    if (data is! Map) return const {};
+    final result = <String, String>{};
+    for (final entry in data.entries) {
+      final value = entry.value;
+      final text = switch (value) {
+        String() => value,
+        List() when value.isNotEmpty => value.first.toString(),
+        _ => null,
+      };
+      if (text != null && text.isNotEmpty) result[entry.key.toString()] = text;
+    }
+    return result;
   }
 
   @override

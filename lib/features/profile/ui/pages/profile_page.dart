@@ -1,11 +1,14 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:edtech/core/router/app_router.dart';
+import 'package:edtech/core/services/onboarding/onboarding_service.dart';
+import 'package:edtech/core/sl/injection.dart';
 import 'package:edtech/core/theme/app_themes.dart';
 import 'package:edtech/features/auth/ui/bloc/auth_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/profile_bloc.dart';
+import '../widgets/delete_account_dialog.dart';
 
 @RoutePage()
 class ProfilePage extends StatefulWidget {
@@ -40,14 +43,6 @@ class _ProfilePageState extends State<ProfilePage> {
               if (state is ProfileDeleted) {
                 // account is gone on the server — clear tokens and leave
                 context.read<AuthBloc>().add(Logout());
-              }
-              if (state is ProfileDeleteError) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Failed to delete account: ${state.message}'),
-                    backgroundColor: AppColors.error,
-                  ),
-                );
               }
             },
             builder: (context, state) {
@@ -100,8 +95,22 @@ class _ProfilePageState extends State<ProfilePage> {
                       const SizedBox(height: 24),
                       SizedBox(
                         width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final onboarding = sl<OnboardingService>();
+                            await onboarding.reset();
+                            onboarding.requestReplay();
+                          },
+                          icon: const Icon(Icons.lightbulb_outline_rounded),
+                          label: const Text('Show tips again'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
                         child: OutlinedButton(
-                          onPressed: () => context.read<AuthBloc>().add(Logout()),
+                          onPressed: () =>
+                              context.read<AuthBloc>().add(Logout()),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.error,
                             side: const BorderSide(color: AppColors.error),
@@ -139,15 +148,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _showDeleteAccountDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => _DeleteAccountDialog(
-        onConfirm: () {
-          Navigator.of(dialogContext).pop();
-          bloc.add(DeleteAccount());
-        },
-      ),
-    );
+    showDialog(context: context, builder: (_) => const DeleteAccountDialog());
   }
 
   Widget _infoTile({
@@ -186,85 +187,6 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _DeleteAccountDialog extends StatefulWidget {
-  final VoidCallback onConfirm;
-
-  const _DeleteAccountDialog({required this.onConfirm});
-
-  @override
-  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
-}
-
-class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
-  final _controller = TextEditingController();
-  bool _confirmed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(() {
-      final matches = _controller.text.trim().toLowerCase() == 'delete';
-      if (matches != _confirmed) {
-        setState(() => _confirmed = matches);
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Row(
-        children: [
-          Icon(Icons.warning_amber_rounded, color: AppColors.error),
-          SizedBox(width: 8),
-          Expanded(child: Text('Delete Account?')),
-        ],
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'This will permanently delete your account, recordings, '
-            'and learning progress. This action cannot be undone.',
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Type "delete" to confirm:',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            decoration: const InputDecoration(hintText: 'delete'),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _confirmed ? widget.onConfirm : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.error,
-            disabledBackgroundColor: AppColors.error.withValues(alpha: 0.3),
-          ),
-          child: const Text('Delete Forever'),
-        ),
-      ],
     );
   }
 }

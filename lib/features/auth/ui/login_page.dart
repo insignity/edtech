@@ -12,14 +12,19 @@ import 'widgets/auth_button.dart';
 
 @RoutePage()
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  /// Filled in when the learner comes back from confirming their email.
+  final String? email;
+
+  const LoginPage({super.key, this.email});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> with EmailValidator {
-  final TextEditingController emailController = TextEditingController();
+  late final TextEditingController emailController = TextEditingController(
+    text: widget.email,
+  );
   final TextEditingController passwordController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey();
   bool _obscurePassword = true;
@@ -120,6 +125,13 @@ class _LoginPageState extends State<LoginPage> with EmailValidator {
                     listener: (_, state) {
                       if (state is AuthSuccess) {
                         context.router.replaceAll([NavBarRoute()]);
+                      } else if (state is AuthEmailVerificationRequired) {
+                        context.router.replace(
+                          VerifyEmailRoute(
+                            email: state.email,
+                            fromLogin: state.fromLogin,
+                          ),
+                        );
                       } else if (state is AuthError) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(

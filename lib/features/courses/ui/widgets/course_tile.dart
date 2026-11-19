@@ -3,18 +3,30 @@ import 'package:edtech/core/theme/app_themes.dart';
 import 'package:edtech/features/courses/models/course_model.dart';
 import 'package:edtech/shared/extensions/extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'course_progress_bar.dart';
 
 import '../../../../core/router/app_router.dart';
+import '../bloc/courses/courses_bloc.dart';
 
 class CourseTile extends StatelessWidget {
   final CourseModel course;
 
   const CourseTile(this.course, {super.key});
 
+  Future<void> _open(BuildContext context) async {
+    final bloc = context.read<CoursesBloc>();
+    await context.router.push(CourseDetailsRoute(id: course.id));
+    // Progress may have moved inside the course; the cache makes this free
+    // unless a lesson was completed.
+    bloc.add(CoursesFetchAll());
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => context.router.push(CourseDetailsRoute(id: course.id)),
+      onTap: () => _open(context),
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.white,
@@ -33,7 +45,9 @@ class CourseTile extends StatelessWidget {
           children: [
             // Image
             ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(16),
+              ),
               child: course.previewUrl != null
                   ? Image.network(
                       course.previewUrl!,
@@ -54,11 +68,15 @@ class CourseTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (course.progressPercent != null) ...[
+                    const SizedBox(height: 12),
+                    CourseProgressBar(percent: course.progressPercent!),
+                  ],
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () => context.router.push(CourseDetailsRoute(id: course.id)),
+                      onPressed: () => _open(context),
                       child: const Text('Learn more'),
                     ),
                   ),

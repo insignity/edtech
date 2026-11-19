@@ -24,25 +24,24 @@ class _CoursesPageState extends State<CoursesPage> {
     super.initState();
   }
 
+  Future<void> _refresh() async {
+    bloc.add(CoursesFetchAll(forceRefresh: true));
+    await bloc.stream.firstWhere((s) => s is! CoursesLoading);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      // A muted ground, so the white cards and the white navbar both stand out.
+      backgroundColor: AppColors.grayLight,
+      // No top inset: the list scrolls all the way up to the screen edge. Its
+      // own top padding keeps the first card clear of the status bar at rest.
       body: SafeArea(
+        top: false,
+        bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Explore', style: context.text.headlineMedium),
-                  const SizedBox(height: 4),
-                  Text('Find your next course', style: context.text.bodyMedium),
-                ],
-              ),
-            ),
             Expanded(
               child: BlocBuilder<CoursesBloc, CoursesState>(
                 builder: (context, state) {
@@ -64,7 +63,7 @@ class _CoursesPageState extends State<CoursesPage> {
                             Text(state.error, style: context.text.bodyMedium, textAlign: TextAlign.center),
                             const SizedBox(height: 16),
                             OutlinedButton.icon(
-                              onPressed: () => bloc.add(CoursesFetchAll()),
+                              onPressed: () => bloc.add(CoursesFetchAll(forceRefresh: true)),
                               icon: const Icon(Icons.refresh),
                               label: const Text('Try again'),
                             ),
@@ -90,11 +89,22 @@ class _CoursesPageState extends State<CoursesPage> {
                       );
                     }
 
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                      itemCount: courses.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) => CourseTile(courses[index]),
+                    final topInset = MediaQuery.paddingOf(context).top;
+                    // The list scrolls under the glass bar; this keeps its last
+                    // card reachable above it.
+                    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+                    return RefreshIndicator(
+                      color: AppColors.primary,
+                      edgeOffset: topInset,
+                      onRefresh: _refresh,
+                      child: ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(24, topInset + 12, 24, 24 + bottomInset),
+                        itemCount: courses.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) => CourseTile(courses[index]),
+                      ),
                     );
                   }
 

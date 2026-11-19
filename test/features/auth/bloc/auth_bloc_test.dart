@@ -1,6 +1,8 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:edtech/core/api/api_client.dart';
 import 'package:edtech/features/auth/data/auth_repository.dart';
 import 'package:edtech/features/auth/models/password_reset_model.dart';
+import 'package:edtech/features/auth/models/register_model.dart';
 import 'package:edtech/features/auth/models/token_model.dart';
 import 'package:edtech/features/auth/ui/bloc/auth_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +41,152 @@ void main() {
         return AuthBloc(repository);
       },
       act: (bloc) => bloc.add(Login(email: 'test@test.com', password: 'bad')),
+      expect: () => [isA<AuthLoading>(), isA<AuthError>()],
+    );
+  });
+
+  group('Login with an unconfirmed email', () {
+    blocTest<AuthBloc, AuthState>(
+      'asks for email verification instead of showing an error',
+      build: () {
+        when(() => repository.login(
+              email: any(named: 'email'),
+              password: any(named: 'password'),
+            )).thenThrow(ApiException(
+          'Error 401',
+          statusCode: 401,
+          fieldErrors: const {
+            'detail': 'Email address is not verified.',
+            'code': 'email_not_verified',
+          },
+        ));
+        return AuthBloc(repository);
+      },
+      act: (bloc) => bloc.add(Login(email: 'a@b.co', password: 'pw')),
+      expect: () => [
+        isA<AuthLoading>(),
+        isA<AuthEmailVerificationRequired>()
+            .having((s) => s.email, 'email', 'a@b.co')
+            .having((s) => s.fromLogin, 'fromLogin', isTrue),
+      ],
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'a plain wrong password is still an error with the server text',
+      build: () {
+        when(() => repository.login(
+              email: any(named: 'email'),
+              password: any(named: 'password'),
+            )).thenThrow(ApiException(
+          'Error 401',
+          statusCode: 401,
+          fieldErrors: const {'detail': 'No active account found.'},
+        ));
+        return AuthBloc(repository);
+      },
+      act: (bloc) => bloc.add(Login(email: 'a@b.co', password: 'bad')),
+      expect: () => [
+        isA<AuthLoading>(),
+        isA<AuthError>()
+            .having((s) => s.message, 'message', 'No active account found.'),
+      ],
+    );
+  });
+
+  group('Register', () {
+    setUp(() {
+      when(() => repository.register(
+            email: any(named: 'email'),
+            firstName: any(named: 'firstName'),
+            lastName: any(named: 'lastName'),
+            password: any(named: 'password'),
+            phone: any(named: 'phone'),
+          )).thenAnswer((_) async => RegisterModel(
+            email: 'a@b.co',
+            firstName: 'A',
+            lastName: 'B',
+            phone: '',
+          ));
+    });
+
+    blocTest<AuthBloc, AuthState>(
+      'sends the learner to confirm their email and never tries to log in',
+      build: () => AuthBloc(repository),
+      act: (bloc) => bloc.add(Register(
+        email: 'a@b.co',
+        password: 'pw',
+        firstName: 'A',
+        lastName: 'B',
+        phone: '',
+      )),
+      expect: () => [
+        isA<AuthLoading>(),
+        isA<AuthEmailVerificationRequired>()
+            .having((s) => s.email, 'email', 'a@b.co')
+            .having((s) => s.fromLogin, 'fromLogin', isFalse),
+      ],
+      verify: (_) => verifyNever(() => repository.login(
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+          )),
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'shows the server message when sign-up is refused',
+      build: () {
+        when(() => repository.register(
+              email: any(named: 'email'),
+              firstName: any(named: 'firstName'),
+              lastName: any(named: 'lastName'),
+              password: any(named: 'password'),
+              phone: any(named: 'phone'),
+            )).thenThrow(ApiException(
+          'Error 400',
+          statusCode: 400,
+          fieldErrors: const {'email': 'user with this email already exists.'},
+        ));
+        return AuthBloc(repository);
+      },
+      act: (bloc) => bloc.add(Register(
+        email: 'a@b.co',
+        password: 'pw',
+        firstName: '',
+        lastName: '',
+        phone: '',
+      )),
+      expect: () => [
+        isA<AuthLoading>(),
+        isA<AuthError>().having(
+          (s) => s.message,
+          'message',
+          'user with this email already exists.',
+        ),
+      ],
+    );
+  });
+
+  group('ResendVerificationEmail', () {
+    blocTest<AuthBloc, AuthState>(
+      'emits [AuthLoading, AuthVerificationEmailSent] on success',
+      build: () {
+        when(() => repository.resendVerificationEmail(any()))
+            .thenAnswer((_) async {});
+        return AuthBloc(repository);
+      },
+      act: (bloc) => bloc.add(ResendVerificationEmail(email: 'a@b.co')),
+      expect: () => [isA<AuthLoading>(), isA<AuthVerificationEmailSent>()],
+      verify: (_) =>
+          verify(() => repository.resendVerificationEmail('a@b.co')).called(1),
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'emits an error when the request fails',
+      build: () {
+        when(() => repository.resendVerificationEmail(any()))
+            .thenThrow(Exception('offline'));
+        return AuthBloc(repository);
+      },
+      act: (bloc) => bloc.add(ResendVerificationEmail(email: 'a@b.co')),
       expect: () => [isA<AuthLoading>(), isA<AuthError>()],
     );
   });

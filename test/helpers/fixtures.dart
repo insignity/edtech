@@ -18,13 +18,16 @@ LessonModel makeLesson({
   );
 }
 
-CourseDetailsModel makeCourse({String id = 'course-1'}) {
+CourseDetailsModel makeCourse({
+  String id = 'course-1',
+  List<LessonModel> lessons = const [],
+}) {
   return CourseDetailsModel(
     id: id,
     name: 'Course',
     description: 'description',
     previewUrl: null,
-    lessonsCount: 0,
-    lessons: const [],
+    lessonsCount: lessons.length,
+    lessons: lessons,
   );
 }

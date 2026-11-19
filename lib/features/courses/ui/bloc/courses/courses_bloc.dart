@@ -19,10 +19,14 @@ class CoursesBloc extends Bloc<CoursesEvent, CoursesState> {
     CoursesFetchAll event,
     Emitter<CoursesState> emit,
   ) async {
-    emit(CoursesLoading());
+    // Reloading a list that is already on screen (pull-to-refresh, coming
+    // back from a course) keeps it visible instead of blanking it.
+    if (state is! CoursesLoaded) emit(CoursesLoading());
 
     try {
-      final result = await repository.getAllCourses();
+      final result = await repository.getAllCourses(
+        forceRefresh: event.forceRefresh,
+      );
       emit(CoursesLoaded(result));
     } catch (e, st) {
       logger.e('CoursesFetchAll failed', error: e, stackTrace: st);

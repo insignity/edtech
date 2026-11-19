@@ -1,3 +1,4 @@
+import 'package:edtech/core/api/api_client.dart';
 import 'package:edtech/features/auth/data/auth_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart';
@@ -12,6 +13,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<Login>(_onLogin);
     on<Register>(_onRegister);
     on<Logout>(_onLogout);
+    on<ResendVerificationEmail>(_onResendVerificationEmail);
     on<ForgotPassword>(_onForgotPassword);
     on<ResetPassword>(_onResetPassword);
   }
@@ -21,6 +23,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       await repository.login(email: event.email, password: event.password);
       emit(AuthSuccess());
+    } on ApiException catch (e) {
+      if (e.isEmailNotVerified) {
+        emit(AuthEmailVerificationRequired(event.email, fromLogin: true));
+      } else {
+        emit(AuthError(_messageOf(e)));
+      }
     } catch (e) {
       emit(AuthError(e.toString()));
     }
@@ -36,19 +44,36 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         password: event.password,
         phone: event.phone,
       );
+    } on ApiException catch (e) {
+      emit(AuthError(_messageOf(e)));
+      return;
     } catch (e) {
       emit(AuthError(e.toString()));
       return;
     }
 
+    // The backend issues no session at sign-up: the address has to be
+    // confirmed from the email first, so there is nothing to log in with yet.
+    emit(AuthEmailVerificationRequired(event.email));
+  }
+
+  Future<void> _onResendVerificationEmail(
+    ResendVerificationEmail event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(AuthLoading());
     try {
-      await repository.login(email: event.email, password: event.password);
-      emit(AuthSuccess());
-    } catch (_) {
-      // Account exists now; let the user sign in manually instead of re-registering.
-      emit(AuthRegistered());
+      await repository.resendVerificationEmail(event.email);
+      emit(AuthVerificationEmailSent());
+    } on ApiException catch (e) {
+      emit(AuthError(_messageOf(e)));
+    } catch (e) {
+      emit(AuthError(e.toString()));
     }
   }
+
+  /// The server's own sentence when it sent one, else the generic text.
+  String _messageOf(ApiException e) => e.serverMessage ?? e.toString();
 
   Future<void> _onLogout(Logout event, Emitter<AuthState> emit) async {
     await repository.logout();

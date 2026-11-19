@@ -2,17 +2,24 @@ import 'dart:math' as math;
 
 import 'package:auto_route/auto_route.dart';
 import 'package:edtech/core/router/app_router.dart';
+import 'package:edtech/core/services/onboarding/onboarding_service.dart';
+import 'package:edtech/core/sl/injection.dart';
 import 'package:edtech/core/theme/app_themes.dart';
 import 'package:edtech/features/courses/models/lesson_model.dart';
 import 'package:edtech/features/courses/ui/bloc/lesson/lesson_bloc.dart';
 import 'package:edtech/shared/extensions/extensions.dart';
+import 'package:edtech/shared/widgets/tour_tip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 enum _PlayerStatus { loading, ready, youtube, missing, error }
+
+/// Id the "seen" flag is stored under; change it to show the tour again.
+const lessonTourId = 'lesson';
 
 @RoutePage()
 class LessonPage extends StatefulWidget {
@@ -35,6 +42,10 @@ class _LessonPageState extends State<LessonPage> {
   final _scrollController = ScrollController();
   final _scrollKey = GlobalKey();
   final _videoKey = GlobalKey();
+  final _fullscreenKey = GlobalKey();
+  final _completeKey = GlobalKey();
+  final _recordKey = GlobalKey();
+  bool _tourScheduled = false;
   bool _videoInView = false;
 
   @override
@@ -43,6 +54,91 @@ class _LessonPageState extends State<LessonPage> {
     _bloc = context.read<LessonBloc>();
     _bloc.add(LessonLoad(widget.lessonId));
     _scrollController.addListener(_syncPlaybackWithVisibility);
+  }
+
+  Future<void> _showTourOnce({required bool lessonCompleted}) async {
+    final onboarding = sl<OnboardingService>();
+    if (await onboarding.isSeen(lessonTourId) || !mounted) return;
+
+    // A video that failed to load has no fullscreen button to point at, and a
+    // finished lesson has nothing left to mark.
+    final steps = [
+      if (_fullscreenKey.currentContext != null)
+        (
+          key: _fullscreenKey,
+          title: 'Full screen',
+          body: 'Tap to watch the video full size. Swipe right to come back.',
+          shape: ShapeLightFocus.Circle,
+        ),
+      if (!lessonCompleted)
+        (
+          key: _completeKey,
+          title: 'Mark as complete',
+          body:
+              'Tap when you are done with the lesson. It also completes by '
+              'itself when the video is almost over.',
+          shape: ShapeLightFocus.RRect,
+        ),
+      (
+        key: _recordKey,
+        title: 'Record your retelling',
+        body:
+            'Retell what you watched in your own words. You get a score and '
+            'feedback, and every attempt is kept in History.',
+        shape: ShapeLightFocus.RRect,
+      ),
+    ];
+
+    // The video would keep playing under the dimmed screen otherwise.
+    _videoController?.pause();
+
+    TutorialCoachMark(
+      targets: [
+        for (final (i, step) in steps.indexed)
+          TargetFocus(
+            identify: step.title,
+            keyTarget: step.key,
+            shape: step.shape,
+            radius: 16,
+            enableOverlayTab: true,
+            contents: [
+              TargetContent(
+                align: ContentAlign.top,
+                child: TourTip(
+                  title: step.title,
+                  body: step.body,
+                  step: 'Step ${i + 1} of ${steps.length}',
+                ),
+              ),
+            ],
+          ),
+      ],
+      // The buttons below the video may be off screen: bring each into view
+      // first.
+      beforeFocus: (target) async {
+        final context = target.keyTarget?.currentContext;
+        if (context == null || !context.mounted) return;
+        await Scrollable.ensureVisible(
+          context,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+        );
+      },
+      colorShadow: AppColors.primaryDeep,
+      opacityShadow: 0.92,
+      paddingFocus: 6,
+      textSkip: 'Skip',
+      textStyleSkip: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.w700,
+      ),
+      onFinish: () => onboarding.markSeen(lessonTourId),
+      onSkip: () {
+        onboarding.markSeen(lessonTourId);
+        return true;
+      },
+    ).show(context: context, rootOverlay: true);
   }
 
   bool _isVideoInView() {
@@ -277,6 +373,15 @@ class _LessonPageState extends State<LessonPage> {
         final nav = loaded.navigation;
         final lesson = nav.current;
 
+        // Wait until the player has settled, so its button exists to point at.
+        if (_status != _PlayerStatus.loading && !_tourScheduled) {
+          _tourScheduled = true;
+          final completed = lesson.isCompleted;
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _showTourOnce(lessonCompleted: completed),
+          );
+        }
+
         return Scaffold(
           backgroundColor: AppColors.background,
           body: SafeArea(
@@ -294,6 +399,7 @@ class _LessonPageState extends State<LessonPage> {
                           child: _LessonVideoArea(
                             status: _status,
                             controller: _videoController,
+                            fullscreenKey: _fullscreenKey,
                             onOpenYoutube: _openYoutube,
                             onRetry: () => _initPlayer(
                               lesson,
@@ -345,6 +451,7 @@ class _LessonPageState extends State<LessonPage> {
 
                               // Mark as complete button
                               SizedBox(
+                                key: _completeKey,
                                 width: double.infinity,
                                 child: lesson.isCompleted
                                     ? Container(
@@ -407,6 +514,7 @@ class _LessonPageState extends State<LessonPage> {
 
                               // Record retelling button
                               SizedBox(
+                                key: _recordKey,
                                 width: double.infinity,
                                 child: OutlinedButton.icon(
                                   onPressed: () => context.router.push(
@@ -491,12 +599,14 @@ class _LessonPageState extends State<LessonPage> {
 class _LessonVideoArea extends StatelessWidget {
   final _PlayerStatus status;
   final VideoPlayerController? controller;
+  final GlobalKey fullscreenKey;
   final VoidCallback onOpenYoutube;
   final VoidCallback onRetry;
 
   const _LessonVideoArea({
     required this.status,
     required this.controller,
+    required this.fullscreenKey,
     required this.onOpenYoutube,
     required this.onRetry,
   });
@@ -504,7 +614,10 @@ class _LessonVideoArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (status == _PlayerStatus.ready && controller != null) {
-      return _LessonVideoPlayer(controller: controller!);
+      return _LessonVideoPlayer(
+        controller: controller!,
+        fullscreenKey: fullscreenKey,
+      );
     }
 
     final maxHeight = MediaQuery.sizeOf(context).height * 0.6;
@@ -584,39 +697,85 @@ class _VideoMessage extends StatelessWidget {
 
 class _LessonVideoPlayer extends StatelessWidget {
   final VideoPlayerController controller;
+  final GlobalKey fullscreenKey;
 
-  const _LessonVideoPlayer({required this.controller});
+  const _LessonVideoPlayer({
+    required this.controller,
+    required this.fullscreenKey,
+  });
 
   @override
   Widget build(BuildContext context) {
     final maxHeight = MediaQuery.sizeOf(context).height * 0.6;
 
-    return Container(
-      color: Colors.black,
-      width: double.infinity,
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      alignment: Alignment.center,
-      child: AspectRatio(
-        aspectRatio: controller.value.aspectRatio,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Hero(
-              tag: _videoHeroTag(controller),
-              child: VideoPlayer(controller),
+    // The video fills the full width and is cropped to fit the height cap,
+    // rather than shrunk inside black side bars. Fullscreen shows it whole.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final height = math.min(
+          width / controller.value.aspectRatio,
+          maxHeight,
+        );
+
+        return ColoredBox(
+          color: Colors.black,
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Hero(
+                  tag: _videoHeroTag(controller),
+                  flightShuttleBuilder: _coverShuttle(controller),
+                  child: _CoverVideo(controller: controller),
+                ),
+                _TapToPlay(controller: controller),
+                Positioned(
+                  right: 4,
+                  bottom: 4,
+                  child: _FullscreenButton(
+                    key: fullscreenKey,
+                    controller: controller,
+                  ),
+                ),
+              ],
             ),
-            _TapToPlay(controller: controller),
-            Positioned(
-              right: 4,
-              bottom: 4,
-              child: _FullscreenButton(controller: controller),
-            ),
-          ],
-        ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+// Scales the video to fill its box and crops the overflow (BoxFit.cover).
+class _CoverVideo extends StatelessWidget {
+  final VideoPlayerController controller;
+
+  const _CoverVideo({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final size = controller.value.size;
+    if (size.isEmpty) return VideoPlayer(controller);
+
+    return FittedBox(
+      fit: BoxFit.cover,
+      clipBehavior: Clip.hardEdge,
+      child: SizedBox(
+        width: size.width,
+        height: size.height,
+        child: VideoPlayer(controller),
       ),
     );
   }
 }
+
+// During the Hero flight the box goes from the cropped inline shape to the
+// whole-frame fullscreen one; cover keeps the picture undistorted throughout.
+HeroFlightShuttleBuilder _coverShuttle(VideoPlayerController controller) =>
+    (_, _, _, _, _) => _CoverVideo(controller: controller);
 
 // Stable per controller instance, which lives across the inline and
 // fullscreen pages for the same lesson — that's what lets the Hero match.
@@ -626,7 +785,7 @@ Object _videoHeroTag(VideoPlayerController controller) =>
 class _FullscreenButton extends StatelessWidget {
   final VideoPlayerController controller;
 
-  const _FullscreenButton({required this.controller});
+  const _FullscreenButton({super.key, required this.controller});
 
   @override
   Widget build(BuildContext context) {
@@ -647,7 +806,7 @@ Route<void> _fullscreenVideoRoute(VideoPlayerController controller) {
     transitionDuration: const Duration(milliseconds: 220),
     reverseTransitionDuration: const Duration(milliseconds: 180),
     pageBuilder: (context, animation, secondaryAnimation) =>
-        _FullscreenVideoPage(controller: controller),
+        FullscreenVideoPage(controller: controller),
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(opacity: animation, child: child),
   );
@@ -682,16 +841,16 @@ class _RoundIconButton extends StatelessWidget {
 
 // Reuses the same controller as the inline player, so play position, pause
 // state and the auto-complete listener all carry over without interruption.
-class _FullscreenVideoPage extends StatefulWidget {
+class FullscreenVideoPage extends StatefulWidget {
   final VideoPlayerController controller;
 
-  const _FullscreenVideoPage({required this.controller});
+  const FullscreenVideoPage({super.key, required this.controller});
 
   @override
-  State<_FullscreenVideoPage> createState() => _FullscreenVideoPageState();
+  State<FullscreenVideoPage> createState() => _FullscreenVideoPageState();
 }
 
-class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
+class _FullscreenVideoPageState extends State<FullscreenVideoPage> {
   @override
   void initState() {
     super.initState();
@@ -711,34 +870,45 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
           SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge),
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: Stack(
-          children: [
-            Center(
-              child: AspectRatio(
-                aspectRatio: widget.controller.value.aspectRatio,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Hero(
-                      tag: _videoHeroTag(widget.controller),
-                      child: VideoPlayer(widget.controller),
-                    ),
-                    _TapToPlay(controller: widget.controller),
-                  ],
+        // A left-to-right swipe anywhere on the screen returns to the small
+        // player; the taps on the video and the buttons are unaffected.
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragEnd: (details) {
+            if ((details.primaryVelocity ?? 0) > 300) {
+              Navigator.of(context).pop();
+            }
+          },
+          child: Stack(
+            children: [
+              Center(
+                child: AspectRatio(
+                  aspectRatio: widget.controller.value.aspectRatio,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Hero(
+                        tag: _videoHeroTag(widget.controller),
+                        flightShuttleBuilder: _coverShuttle(widget.controller),
+                        child: VideoPlayer(widget.controller),
+                      ),
+                      _TapToPlay(controller: widget.controller),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              right: 12,
-              bottom: 12,
-              child: SafeArea(
-                child: _RoundIconButton(
-                  icon: Icons.fullscreen_exit_rounded,
-                  onPressed: () => Navigator.of(context).pop(),
+              Positioned(
+                right: 12,
+                bottom: 12,
+                child: SafeArea(
+                  child: _RoundIconButton(
+                    icon: Icons.fullscreen_exit_rounded,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

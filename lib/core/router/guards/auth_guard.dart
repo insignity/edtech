@@ -18,7 +18,7 @@ class AuthGuard extends AutoRouteGuard {
     if (hasSession) {
       resolver.next();
     } else {
-      await router.push(const LoginRoute());
+      await router.push(LoginRoute());
       resolver.next(false);
     }
   }

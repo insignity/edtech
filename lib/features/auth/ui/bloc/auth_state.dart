@@ -15,7 +15,18 @@ final class AuthError extends AuthState {
 
 final class AuthSuccess extends AuthState {}
 
-final class AuthRegistered extends AuthState {}
+/// The account exists but its email is not confirmed yet — after sign-up, or
+/// when sign-in is refused for that reason.
+final class AuthEmailVerificationRequired extends AuthState {
+  final String email;
+
+  /// True when the learner got here by trying to sign in, not by signing up.
+  final bool fromLogin;
+
+  AuthEmailVerificationRequired(this.email, {this.fromLogin = false});
+}
+
+final class AuthVerificationEmailSent extends AuthState {}
 
 final class AuthLoggedOut extends AuthState {}
 

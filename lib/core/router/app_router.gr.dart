@@ -240,18 +240,48 @@ class LessonRouteArgs {
 
 /// generated route for
 /// [LoginPage]
-class LoginRoute extends PageRouteInfo<void> {
-  const LoginRoute({List<PageRouteInfo>? children})
-    : super(LoginRoute.name, initialChildren: children);
+class LoginRoute extends PageRouteInfo<LoginRouteArgs> {
+  LoginRoute({Key? key, String? email, List<PageRouteInfo>? children})
+    : super(
+        LoginRoute.name,
+        args: LoginRouteArgs(key: key, email: email),
+        initialChildren: children,
+      );
 
   static const String name = 'LoginRoute';
 
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      return const LoginPage();
+      final args = data.argsAs<LoginRouteArgs>(
+        orElse: () => const LoginRouteArgs(),
+      );
+      return LoginPage(key: args.key, email: args.email);
     },
   );
+}
+
+class LoginRouteArgs {
+  const LoginRouteArgs({this.key, this.email});
+
+  final Key? key;
+
+  final String? email;
+
+  @override
+  String toString() {
+    return 'LoginRouteArgs{key: $key, email: $email}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! LoginRouteArgs) return false;
+    return key == other.key && email == other.email;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ email.hashCode;
 }
 
 /// generated route for
@@ -265,7 +295,7 @@ class NavBarRoute extends PageRouteInfo<void> {
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      return NavBarPage();
+      return const NavBarPage();
     },
   );
 }
@@ -516,4 +546,68 @@ class SpeakingHistoryRoute extends PageRouteInfo<void> {
       return WrappedRoute(child: const SpeakingHistoryPage());
     },
   );
+}
+
+/// generated route for
+/// [VerifyEmailPage]
+class VerifyEmailRoute extends PageRouteInfo<VerifyEmailRouteArgs> {
+  VerifyEmailRoute({
+    Key? key,
+    required String email,
+    bool fromLogin = false,
+    List<PageRouteInfo>? children,
+  }) : super(
+         VerifyEmailRoute.name,
+         args: VerifyEmailRouteArgs(
+           key: key,
+           email: email,
+           fromLogin: fromLogin,
+         ),
+         initialChildren: children,
+       );
+
+  static const String name = 'VerifyEmailRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<VerifyEmailRouteArgs>();
+      return VerifyEmailPage(
+        key: args.key,
+        email: args.email,
+        fromLogin: args.fromLogin,
+      );
+    },
+  );
+}
+
+class VerifyEmailRouteArgs {
+  const VerifyEmailRouteArgs({
+    this.key,
+    required this.email,
+    this.fromLogin = false,
+  });
+
+  final Key? key;
+
+  final String email;
+
+  final bool fromLogin;
+
+  @override
+  String toString() {
+    return 'VerifyEmailRouteArgs{key: $key, email: $email, fromLogin: $fromLogin}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! VerifyEmailRouteArgs) return false;
+    return key == other.key &&
+        email == other.email &&
+        fromLogin == other.fromLogin;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ email.hashCode ^ fromLogin.hashCode;
 }

@@ -27,5 +27,6 @@ class CoursesModel {
   }
 
   @override
-  String toString() => 'CoursesModel(count: $count, fetched: ${courses.length})';
+  String toString() =>
+      'CoursesModel(count: $count, fetched: ${courses.length})';
 }

@@ -7,7 +7,7 @@ import '../../../core/utils/my_logger.dart';
 abstract class ProfileRepository {
   Future<UserModel> fetchProfile();
 
-  Future<void> deleteAccount();
+  Future<void> deleteAccount({required String currentPassword});
 }
 
 class ProfileRepositoryImpl implements ProfileRepository {
@@ -25,9 +25,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
-  Future<void> deleteAccount() {
+  Future<void> deleteAccount({required String currentPassword}) {
     return guard<void>(() async {
-      await api.deleteAccount();
+      await api.deleteAccount(currentPassword: currentPassword);
     });
   }
 }
