@@ -72,9 +72,12 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       child: PopScope(
         canPop: !_deleting,
         child: AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: AppColors.error),
+              Icon(
+                Icons.warning_amber_rounded,
+                color: context.palette.errorText,
+              ),
               SizedBox(width: 8),
               Expanded(child: Text('Delete Account?')),
             ],
@@ -134,8 +137,8 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                   Text(
                     _error!,
                     key: const Key('delete_error'),
-                    style: const TextStyle(
-                      color: AppColors.error,
+                    style: TextStyle(
+                      color: context.palette.errorText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

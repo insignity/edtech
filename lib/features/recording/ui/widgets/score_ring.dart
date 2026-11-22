@@ -27,6 +27,7 @@ class ScoreRing extends StatelessWidget {
         painter: _RingPainter(
           progress: (score / 100).clamp(0.0, 1.0),
           color: color,
+          track: context.palette.grayLight,
         ),
         child: Center(
           child: Column(
@@ -50,8 +51,13 @@ class ScoreRing extends StatelessWidget {
 class _RingPainter extends CustomPainter {
   final double progress;
   final Color color;
+  final Color track;
 
-  const _RingPainter({required this.progress, required this.color});
+  const _RingPainter({
+    required this.progress,
+    required this.color,
+    required this.track,
+  });
 
   static const double _stroke = 12;
 
@@ -61,11 +67,11 @@ class _RingPainter extends CustomPainter {
     final center = rect.center;
     final radius = (size.shortestSide - _stroke) / 2;
 
-    final track = Paint()
+    final trackPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = _stroke
-      ..color = AppColors.grayLight;
-    canvas.drawCircle(center, radius, track);
+      ..color = track;
+    canvas.drawCircle(center, radius, trackPaint);
 
     if (progress <= 0) return;
 
@@ -85,5 +91,5 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.progress != progress || old.color != color;
+      old.progress != progress || old.color != color || old.track != track;
 }

@@ -49,6 +49,8 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Lingloop needs your photos so you can choose a profile picture.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Lingloop needs the microphone to record your spoken retelling of a lesson.</string>
 	<key>UILaunchStoryboardName</key>

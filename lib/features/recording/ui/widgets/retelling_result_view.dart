@@ -72,14 +72,14 @@ class _ScoreHeadline extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        ScoreRing(score: result.score, color: bandColor(result.band)),
+        ScoreRing(score: result.score, color: bandColor(context, result.band)),
         if (showDelta) ...[
           const SizedBox(height: 8),
           Text(
             result.deltaLabel,
             style: context.text.labelMedium!.copyWith(
               fontWeight: FontWeight.w700,
-              color: result.improved ? AppColors.success : AppColors.error,
+              color: result.improved ? context.palette.successText : context.palette.errorText,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -99,7 +99,7 @@ class _PaceRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColors.grayLight,
+        color: context.palette.grayLight,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -108,7 +108,7 @@ class _PaceRow extends StatelessWidget {
           Text(
             'Speaking pace',
             style: context.text.titleMedium!.copyWith(
-              color: AppColors.textSecondary,
+              color: context.palette.gray,
             ),
           ),
           Text.rich(
@@ -118,7 +118,7 @@ class _PaceRow extends StatelessWidget {
                   text: '$wpm WPM ',
                   style: context.text.titleMedium!.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.darkText,
+                    color: context.palette.darkText,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -127,7 +127,7 @@ class _PaceRow extends StatelessWidget {
                       '(target ${RetellingResult.paceFloor}–'
                       '${RetellingResult.paceCeiling})',
                   style: context.text.labelMedium!.copyWith(
-                    color: AppColors.grayMuted,
+                    color: context.palette.grayMuted,
                   ),
                 ),
               ],
@@ -150,7 +150,7 @@ class _Feedback extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
-        color: AppColors.primaryLight,
+        color: context.palette.primaryLight,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -160,14 +160,14 @@ class _Feedback extends StatelessWidget {
             'AI feedback',
             style: context.text.labelMedium!.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryDeep,
+              color: context.palette.onPrimaryLight,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             text,
             style: context.text.bodyMedium!.copyWith(
-              color: AppColors.primaryDeep,
+              color: context.palette.onPrimaryLight,
             ),
           ),
         ],
@@ -204,15 +204,15 @@ class _Transcript extends StatelessWidget {
                   'Transcript with errors',
                   style: context.text.titleMedium!.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.darkText,
+                    color: context.palette.darkText,
                   ),
                 ),
                 AnimatedRotation(
                   turns: isOpen ? 0.5 : 0,
                   duration: const Duration(milliseconds: 180),
-                  child: const Icon(
+                  child: Icon(
                     Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.gray,
+                    color: context.palette.gray,
                   ),
                 ),
               ],
@@ -228,7 +228,7 @@ class _Transcript extends StatelessWidget {
                 Text(
                   result.transcript,
                   style: context.text.bodyMedium!.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.palette.gray,
                     height: 1.7,
                   ),
                 ),
@@ -240,13 +240,13 @@ class _Transcript extends StatelessWidget {
                       TextSpan(
                         style: context.text.labelMedium!.copyWith(
                           fontWeight: FontWeight.w400,
-                          color: AppColors.error,
+                          color: context.palette.errorText,
                         ),
                         children: [
                           TextSpan(text: '"${correction.wrong}" → '),
                           TextSpan(
                             text: '"${correction.right}"',
-                            style: const TextStyle(color: AppColors.success),
+                            style: TextStyle(color: context.palette.successText),
                           ),
                         ],
                       ),

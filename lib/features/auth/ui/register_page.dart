@@ -46,7 +46,7 @@ class _RegisterPageState extends State<RegisterPage> {
       },
       builder: (context, state) {
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: context.palette.background,
           body: SafeArea(
             child: Form(
               key: _formKey,
@@ -62,10 +62,10 @@ class _RegisterPageState extends State<RegisterPage> {
                           width: 72,
                           height: 72,
                           decoration: BoxDecoration(
-                            color: AppColors.primary,
+                            color: context.palette.primary,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Icon(Icons.school_rounded, color: AppColors.white, size: 40),
+                          child: const Icon(Icons.school_rounded, color: AppColors.onPrimary, size: 40),
                         ),
                         const SizedBox(height: 24),
                         Text('Create account', style: context.text.headlineMedium),
@@ -142,7 +142,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           onTap: () => context.router.replace(LoginRoute()),
                           child: Text(
                             'Sign In',
-                            style: context.text.bodyMedium! + AppColors.primary,
+                            style: context.text.bodyMedium! + context.palette.primary,
                           ),
                         ),
                       ],
@@ -172,7 +172,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               width: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppColors.white,
+                                color: AppColors.onPrimary,
                               ),
                             )
                           : const Text('CREATE ACCOUNT'),

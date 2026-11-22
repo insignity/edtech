@@ -40,7 +40,7 @@ class AttemptDetailsPage extends StatelessWidget implements AutoRouteWrapper {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -49,8 +49,8 @@ class AttemptDetailsPage extends StatelessWidget implements AutoRouteWrapper {
               child: BlocBuilder<AttemptDetailsBloc, AttemptDetailsState>(
                 builder: (context, state) => switch (state) {
                   AttemptDetailsInitial() || AttemptDetailsLoading() =>
-                    const Center(
-                      child: CircularProgressIndicator(color: AppColors.primary),
+                    Center(
+                      child: CircularProgressIndicator(color: context.palette.primary),
                     ),
                   AttemptDetailsError() => _Error(
                     message: state.error,
@@ -82,15 +82,15 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.grayLight)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.palette.grayLight)),
       ),
       child: Row(
         children: [
           IconButton(
             onPressed: () => context.router.maybePop(),
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-            color: AppColors.darkText,
+            color: context.palette.darkText,
           ),
           Expanded(
             child: Column(
@@ -104,7 +104,7 @@ class _Header extends StatelessWidget {
                 ),
                 Text(
                   'Attempt $attemptNumber',
-                  style: context.text.labelMedium! + AppColors.gray,
+                  style: context.text.labelMedium! + context.palette.gray,
                 ),
               ],
             ),
@@ -125,8 +125,8 @@ class _Actions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.grayLight)),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.palette.grayLight)),
       ),
       child: SizedBox(
         width: double.infinity,
@@ -162,10 +162,10 @@ class _Error extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline_rounded,
               size: 48,
-              color: AppColors.gray,
+              color: context.palette.gray,
             ),
             const SizedBox(height: 16),
             Text(

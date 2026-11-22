@@ -39,6 +39,8 @@ class GlassNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Sits close to the bottom edge, in the home-indicator gap.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final glass = context.palette.surface;
     final bottom = (MediaQuery.viewPaddingOf(context).bottom - 14).clamp(
       10.0,
       double.infinity,
@@ -71,13 +73,14 @@ class GlassNavBar extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Colors.white.withValues(alpha: 0.78),
-                      Colors.white.withValues(alpha: 0.5),
+                      glass.withValues(alpha: dark ? 0.82 : 0.78),
+                      glass.withValues(alpha: dark ? 0.6 : 0.5),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(barHeight),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    // A bright rim in light, a faint one in dark.
+                    color: Colors.white.withValues(alpha: dark ? 0.1 : 0.85),
                     width: 1,
                   ),
                 ),
@@ -137,14 +140,14 @@ class _GlassNavButton extends StatelessWidget {
             height: GlassNavBar.barHeight - 10,
             decoration: BoxDecoration(
               color: selected
-                  ? AppColors.primary.withValues(alpha: 0.16)
+                  ? context.palette.primary.withValues(alpha: 0.16)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(GlassNavBar.barHeight),
             ),
             child: Icon(
               selected ? item.selectedIcon : item.icon,
               size: 24,
-              color: selected ? AppColors.primary : AppColors.gray,
+              color: selected ? context.palette.primary : context.palette.gray,
             ),
           ),
         ),

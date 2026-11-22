@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:edtech/core/router/observers/app_route_observer.dart';
 import 'package:edtech/core/theme/app_themes.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/router/app_router.dart';
 import 'core/services/crash/crash_reporting.dart';
 import 'core/services/cache/response_cache.dart';
 import 'core/services/session/session_events.dart';
+import 'core/services/theme/theme_service.dart';
 import 'core/sl/injection.dart';
 import 'core/utils/app_bloc_observer.dart';
 import 'features/auth/ui/bloc/auth_bloc.dart';
@@ -26,6 +28,8 @@ Future<void> main() async {
 
   Bloc.observer = AppBlocObserver(crashReporter);
   injectServiceLocator(crashReporter);
+  // Before the first frame, so the app opens in the theme it was left in.
+  await sl<ThemeService>().load();
 
   runApp(
     MultiBlocProvider(
@@ -75,11 +79,24 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Flutter Demo',
-      theme: AppThemes.mobile,
-      routerConfig: _appRouter.config(
-        navigatorObservers: () => [AppRouteObserver()],
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: sl<ThemeService>(),
+      builder: (context, mode, _) => MaterialApp.router(
+        title: 'Flutter Demo',
+        theme: AppThemes.light,
+        darkTheme: AppThemes.dark,
+        themeMode: mode,
+        routerConfig: _appRouter.config(
+          navigatorObservers: () => [AppRouteObserver()],
+        ),
+        // Screens without an app bar leave the status bar to the platform,
+        // which follows the phone's setting, not the one chosen in the app.
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: Theme.of(context).brightness == Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
     );
   }

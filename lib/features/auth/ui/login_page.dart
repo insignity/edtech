@@ -32,7 +32,7 @@ class _LoginPageState extends State<LoginPage> with EmailValidator {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -48,10 +48,10 @@ class _LoginPageState extends State<LoginPage> with EmailValidator {
                     width: 72,
                     height: 72,
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
+                      color: context.palette.primary,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Icon(Icons.school_rounded, color: AppColors.white, size: 40),
+                    child: const Icon(Icons.school_rounded, color: AppColors.onPrimary, size: 40),
                   ),
                   const SizedBox(height: 24),
                   Text(
@@ -95,7 +95,7 @@ class _LoginPageState extends State<LoginPage> with EmailValidator {
                       onTap: () => context.router.push(const ForgotPasswordRoute()),
                       child: Text(
                         'Forgot password?',
-                        style: context.text.bodyMedium! + AppColors.primary,
+                        style: context.text.bodyMedium! + context.palette.primary,
                       ),
                     ),
                   ),
@@ -109,12 +109,12 @@ class _LoginPageState extends State<LoginPage> with EmailValidator {
                           const TextSpan(text: 'By continuing, you agree to our '),
                           TextSpan(
                             text: 'Terms of Use',
-                            style: context.text.bodyMedium! + AppColors.primary,
+                            style: context.text.bodyMedium! + context.palette.primary,
                           ),
                           const TextSpan(text: ' and '),
                           TextSpan(
                             text: 'Privacy Policy.',
-                            style: context.text.bodyMedium! + AppColors.primary,
+                            style: context.text.bodyMedium! + context.palette.primary,
                           ),
                         ],
                       ),
@@ -171,7 +171,7 @@ class _LoginPageState extends State<LoginPage> with EmailValidator {
                         child: Text(
                           'Sign up',
                           style: context.text.bodyMedium! +
-                              AppColors.primary,
+                              context.palette.primary,
                         ),
                       ),
                     ],

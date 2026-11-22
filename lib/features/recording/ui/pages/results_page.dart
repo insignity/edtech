@@ -13,23 +13,32 @@ class ResultsPage extends StatelessWidget {
   final String lessonId;
   final String lessonTitle;
 
+  /// The next lesson of the course, when there is one and the learner came
+  /// from it. Null after a visit from History, where no course is in play.
+  final String? nextLessonId;
+
   const ResultsPage({
     super.key,
     required this.result,
     required this.lessonId,
     this.lessonTitle = 'Retelling',
+    this.nextLessonId,
   });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: Column(
           children: [
-            const _Header(),
+            _Header(lessonTitle: lessonTitle),
             Expanded(child: RetellingResultView(result: result)),
-            _Actions(lessonId: lessonId, lessonTitle: lessonTitle),
+            _Actions(
+              lessonId: lessonId,
+              lessonTitle: lessonTitle,
+              nextLessonId: nextLessonId,
+            ),
           ],
         ),
       ),
@@ -38,23 +47,38 @@ class ResultsPage extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header();
+  final String lessonTitle;
+
+  const _Header({required this.lessonTitle});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.grayLight)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.palette.grayLight)),
       ),
       child: Row(
         children: [
           IconButton(
             onPressed: () => context.router.maybePop(),
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-            color: AppColors.darkText,
+            color: context.palette.darkText,
           ),
-          Text('Results', style: context.text.titleLarge),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Results', style: context.text.titleLarge),
+                Text(
+                  lessonTitle,
+                  style: context.text.labelMedium! + context.palette.gray,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -64,32 +88,58 @@ class _Header extends StatelessWidget {
 class _Actions extends StatelessWidget {
   final String lessonId;
   final String lessonTitle;
+  final String? nextLessonId;
 
-  const _Actions({required this.lessonId, required this.lessonTitle});
+  const _Actions({
+    required this.lessonId,
+    required this.lessonTitle,
+    required this.nextLessonId,
+  });
+
+  /// Back to the course the learner came from — or to the very first screen
+  /// when there is no course behind this one (opened from History).
+  static bool _isCourseOrRoot(Route<dynamic> route) =>
+      route.isFirst || route.settings.name == CourseDetailsRoute.name;
+
+  void _next(BuildContext context) {
+    final router = context.router;
+    final next = nextLessonId;
+
+    router.popUntil(_isCourseOrRoot);
+    // Pushed on top of the course, so Back from the new lesson returns to the
+    // course rather than to the lesson that was just finished.
+    if (next != null) router.push(LessonRoute(lessonId: next));
+  }
 
   @override
   Widget build(BuildContext context) {
+    final hasNext = nextLessonId != null;
+
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.grayLight)),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.palette.grayLight)),
       ),
       child: Row(
         children: [
           Expanded(
-            child: ElevatedButton(
+            child: OutlinedButton(
               // Replace so Back from a fresh take does not land on stale results.
               onPressed: () => context.router.replace(
-                RecordingRoute(lessonId: lessonId, lessonTitle: lessonTitle),
+                RecordingRoute(
+                  lessonId: lessonId,
+                  lessonTitle: lessonTitle,
+                  nextLessonId: nextLessonId,
+                ),
               ),
               child: const Text('Try again'),
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: OutlinedButton(
-              onPressed: () => context.router.replaceAll([NavBarRoute()]),
-              child: const Text('Next'),
+            child: ElevatedButton(
+              onPressed: () => _next(context),
+              child: Text(hasNext ? 'Next lesson' : 'Finish'),
             ),
           ),
         ],

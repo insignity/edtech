@@ -67,10 +67,7 @@ void main() {
       return SpeakingHistoryBloc(repository);
     },
     act: (bloc) => bloc.add(SpeakingHistoryFetch()),
-    expect: () => [
-      isA<SpeakingHistoryLoading>(),
-      isA<SpeakingHistoryError>(),
-    ],
+    expect: () => [isA<SpeakingHistoryLoading>(), isA<SpeakingHistoryError>()],
   );
 
   blocTest<SpeakingHistoryBloc, SpeakingHistoryState>(
@@ -111,10 +108,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       bloc.add(SpeakingHistoryLoadMore());
     },
-    expect: () => [
-      isA<SpeakingHistoryLoading>(),
-      isA<SpeakingHistoryLoaded>(),
-    ],
+    expect: () => [isA<SpeakingHistoryLoading>(), isA<SpeakingHistoryLoaded>()],
     verify: (_) {
       verifyNever(
         () => repository.getHistory(
@@ -155,4 +149,62 @@ void main() {
           .having((s) => s.isLoadingMore, 'isLoadingMore', false),
     ],
   );
+
+  group('refresh', () {
+    blocTest<SpeakingHistoryBloc, SpeakingHistoryState>(
+      'swaps in the new first page without showing a spinner',
+      build: () {
+        stubPage(1, _page(['new', 'a']));
+        return SpeakingHistoryBloc(repository);
+      },
+      seed: () => SpeakingHistoryLoaded(
+        lessons: [_lesson('a')],
+        count: 1,
+        hasMore: false,
+        page: 1,
+      ),
+      act: (bloc) => bloc.add(SpeakingHistoryRefresh()),
+      expect: () => [
+        isA<SpeakingHistoryLoaded>().having(
+          (s) => s.lessons.map((l) => l.id).toList(),
+          'ids',
+          ['new', 'a'],
+        ),
+      ],
+    );
+
+    blocTest<SpeakingHistoryBloc, SpeakingHistoryState>(
+      'a failed refresh keeps what is on screen',
+      build: () {
+        when(
+          () => repository.getHistory(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+          ),
+        ).thenThrow(Exception('offline'));
+        return SpeakingHistoryBloc(repository);
+      },
+      seed: () => SpeakingHistoryLoaded(
+        lessons: [_lesson('a')],
+        count: 1,
+        hasMore: false,
+        page: 1,
+      ),
+      act: (bloc) => bloc.add(SpeakingHistoryRefresh()),
+      expect: () => <SpeakingHistoryState>[],
+    );
+
+    blocTest<SpeakingHistoryBloc, SpeakingHistoryState>(
+      'does nothing while the first load is still running',
+      build: () => SpeakingHistoryBloc(repository),
+      act: (bloc) => bloc.add(SpeakingHistoryRefresh()),
+      expect: () => <SpeakingHistoryState>[],
+      verify: (_) => verifyNever(
+        () => repository.getHistory(
+          page: any(named: 'page'),
+          pageSize: any(named: 'pageSize'),
+        ),
+      ),
+    );
+  });
 }

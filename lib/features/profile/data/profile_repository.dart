@@ -7,6 +7,9 @@ import '../../../core/utils/my_logger.dart';
 abstract class ProfileRepository {
   Future<UserModel> fetchProfile();
 
+  /// Uploads [path] as the new avatar and returns the updated profile.
+  Future<UserModel> updateAvatar(String path);
+
   Future<void> deleteAccount({required String currentPassword});
 }
 
@@ -19,6 +22,15 @@ class ProfileRepositoryImpl implements ProfileRepository {
   Future<UserModel> fetchProfile() {
     return guard<UserModel>(() async {
       final result = await api.fetchProfile();
+      logger.i('-> $result');
+      return result;
+    });
+  }
+
+  @override
+  Future<UserModel> updateAvatar(String path) {
+    return guard<UserModel>(() async {
+      final result = await api.updateAvatar(path);
       logger.i('-> $result');
       return result;
     });

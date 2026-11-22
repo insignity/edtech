@@ -10,10 +10,13 @@ import 'course_progress_bar.dart';
 import '../../../../core/router/app_router.dart';
 import '../bloc/courses/courses_bloc.dart';
 
+/// A course card of a fixed [height]: the picture takes whatever the title and
+/// progress leave over, so a few cards share one screen without scrolling.
 class CourseTile extends StatelessWidget {
   final CourseModel course;
+  final double height;
 
-  const CourseTile(this.course, {super.key});
+  const CourseTile(this.course, {super.key, required this.height});
 
   Future<void> _open(BuildContext context) async {
     final bloc = context.read<CoursesBloc>();
@@ -25,76 +28,76 @@ class CourseTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => _open(context),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.white,
+    return SizedBox(
+      height: height,
+      child: Material(
+        color: context.palette.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          side: BorderSide(color: context.palette.border),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Image
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _open(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: course.previewUrl != null
+                    ? Image.network(
+                        course.previewUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => _imageFallback(context),
+                      )
+                    : _imageFallback(context),
               ),
-              child: course.previewUrl != null
-                  ? Image.network(
-                      course.previewUrl!,
-                      height: 140,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _imageFallback(),
-                    )
-                  : _imageFallback(),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    course.name,
-                    style: context.text.titleLarge,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (course.progressPercent != null) ...[
-                    const SizedBox(height: 12),
-                    CourseProgressBar(percent: course.progressPercent!),
-                  ],
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () => _open(context),
-                      child: const Text('Learn more'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            course.name,
+                            style: context.text.titleMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: context.palette.gray,
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                    if (course.progressPercent != null) ...[
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: CourseProgressBar(
+                          percent: course.progressPercent!,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _imageFallback() {
+  Widget _imageFallback(BuildContext context) {
     return Container(
-      height: 140,
-      color: AppColors.primaryLight,
-      child: const Center(
-        child: Icon(Icons.school_rounded, size: 48, color: AppColors.primary),
+      color: context.palette.primaryLight,
+      child: Center(
+        child: Icon(Icons.school_rounded, size: 40, color: context.palette.primary),
       ),
     );
   }

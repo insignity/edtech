@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:edtech/core/router/app_router.dart';
 import 'package:edtech/core/sl/injection.dart';
 import 'package:edtech/core/theme/app_themes.dart';
 import 'package:edtech/features/speaking_history/ui/widgets/history_lesson_card.dart';
@@ -24,6 +25,8 @@ class SpeakingHistoryPage extends StatefulWidget implements AutoRouteWrapper {
 
 class _SpeakingHistoryPageState extends State<SpeakingHistoryPage> {
   final _scrollController = ScrollController();
+  TabsRouter? _tabs;
+  bool _wasActive = true;
 
   /// How close to the bottom the list gets before the next page is asked for.
   static const double _loadMoreThreshold = 300;
@@ -35,7 +38,27 @@ class _SpeakingHistoryPageState extends State<SpeakingHistoryPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_tabs != null) return;
+    final tabs = _tabs = context.tabsRouter;
+    _wasActive = tabs.current.name == SpeakingHistoryRoute.name;
+    tabs.addListener(_onTabChanged);
+  }
+
+  // The tab keeps its state while another is showing, so a recording finished
+  // meanwhile is not in the list until it is asked again.
+  void _onTabChanged() {
+    final active = _tabs?.current.name == SpeakingHistoryRoute.name;
+    if (active && !_wasActive && mounted) {
+      context.read<SpeakingHistoryBloc>().add(SpeakingHistoryRefresh());
+    }
+    _wasActive = active;
+  }
+
+  @override
   void dispose() {
+    _tabs?.removeListener(_onTabChanged);
     _scrollController.dispose();
     super.dispose();
   }
@@ -51,14 +74,14 @@ class _SpeakingHistoryPageState extends State<SpeakingHistoryPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(title: const Text('Speaking History')),
       body: SafeArea(
         bottom: false,
         child: BlocBuilder<SpeakingHistoryBloc, SpeakingHistoryState>(
           builder: (context, state) => switch (state) {
-            SpeakingHistoryInitial() || SpeakingHistoryLoading() => const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+            SpeakingHistoryInitial() || SpeakingHistoryLoading() => Center(
+              child: CircularProgressIndicator(color: context.palette.primary),
             ),
             SpeakingHistoryError() => _Error(message: state.error),
             SpeakingHistoryLoaded() when state.lessons.isEmpty => const _Empty(),
@@ -82,7 +105,7 @@ class _List extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
-      color: AppColors.primary,
+      color: context.palette.primary,
       onRefresh: () async =>
           context.read<SpeakingHistoryBloc>().add(SpeakingHistoryFetch()),
       child: ListView.separated(
@@ -98,7 +121,7 @@ class _List extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           if (index >= state.lessons.length) {
-            return const Padding(
+            return Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
               child: Center(
                 child: SizedBox(
@@ -106,7 +129,7 @@ class _List extends StatelessWidget {
                   height: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.primary,
+                    color: context.palette.primary,
                   ),
                 ),
               ),
@@ -130,7 +153,7 @@ class _Empty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.mic_none_rounded, size: 64, color: AppColors.gray),
+            Icon(Icons.mic_none_rounded, size: 64, color: context.palette.gray),
             const SizedBox(height: 16),
             Text('No recordings yet', style: context.text.titleLarge),
             const SizedBox(height: 8),
@@ -159,7 +182,7 @@ class _Error extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.wifi_off_rounded, size: 48, color: AppColors.gray),
+            Icon(Icons.wifi_off_rounded, size: 48, color: context.palette.gray),
             const SizedBox(height: 16),
             Text(
               message,

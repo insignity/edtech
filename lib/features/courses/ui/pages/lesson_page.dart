@@ -7,6 +7,7 @@ import 'package:edtech/core/sl/injection.dart';
 import 'package:edtech/core/theme/app_themes.dart';
 import 'package:edtech/features/courses/models/lesson_model.dart';
 import 'package:edtech/features/courses/ui/bloc/lesson/lesson_bloc.dart';
+import 'package:edtech/features/courses/ui/widgets/video_seek_bar.dart';
 import 'package:edtech/shared/extensions/extensions.dart';
 import 'package:edtech/shared/widgets/tour_tip.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 enum _PlayerStatus { loading, ready, youtube, missing, error }
+
+/// The most of the screen the pinned video may take, so the text below it keeps
+/// a useful amount of room.
+const double _videoHeightFactor = 0.5;
 
 /// Id the "seen" flag is stored under; change it to show the tour again.
 const lessonTourId = 'lesson';
@@ -40,28 +45,22 @@ class _LessonPageState extends State<LessonPage> {
   String? _currentLessonId;
 
   final _scrollController = ScrollController();
-  final _scrollKey = GlobalKey();
-  final _videoKey = GlobalKey();
   final _fullscreenKey = GlobalKey();
-  final _completeKey = GlobalKey();
   final _recordKey = GlobalKey();
   bool _tourScheduled = false;
-  bool _videoInView = false;
 
   @override
   void initState() {
     super.initState();
     _bloc = context.read<LessonBloc>();
     _bloc.add(LessonLoad(widget.lessonId));
-    _scrollController.addListener(_syncPlaybackWithVisibility);
   }
 
-  Future<void> _showTourOnce({required bool lessonCompleted}) async {
+  Future<void> _showTourOnce() async {
     final onboarding = sl<OnboardingService>();
     if (await onboarding.isSeen(lessonTourId) || !mounted) return;
 
-    // A video that failed to load has no fullscreen button to point at, and a
-    // finished lesson has nothing left to mark.
+    // A video that failed to load has no fullscreen button to point at.
     final steps = [
       if (_fullscreenKey.currentContext != null)
         (
@@ -69,15 +68,6 @@ class _LessonPageState extends State<LessonPage> {
           title: 'Full screen',
           body: 'Tap to watch the video full size. Swipe right to come back.',
           shape: ShapeLightFocus.Circle,
-        ),
-      if (!lessonCompleted)
-        (
-          key: _completeKey,
-          title: 'Mark as complete',
-          body:
-              'Tap when you are done with the lesson. It also completes by '
-              'itself when the video is almost over.',
-          shape: ShapeLightFocus.RRect,
         ),
       (
         key: _recordKey,
@@ -141,36 +131,12 @@ class _LessonPageState extends State<LessonPage> {
     ).show(context: context, rootOverlay: true);
   }
 
-  bool _isVideoInView() {
-    final video = _videoKey.currentContext?.findRenderObject();
-    final viewport = _scrollKey.currentContext?.findRenderObject();
-    if (video is! RenderBox || viewport is! RenderBox) return false;
-    if (!video.attached || !viewport.attached || video.size.height <= 0) {
-      return false;
-    }
-
-    final videoTop = video.localToGlobal(Offset.zero).dy;
-    final viewTop = viewport.localToGlobal(Offset.zero).dy;
-    final visible =
-        math.min(videoTop + video.size.height, viewTop + viewport.size.height) -
-        math.max(videoTop, viewTop);
-    return visible >= video.size.height * 0.5;
-  }
-
-  // Acts only on the moment the video enters or leaves view, so a manual
-  // pause while it stays on screen is never overridden.
-  void _syncPlaybackWithVisibility() {
-    final controller = _videoController;
-    if (controller == null || !controller.value.isInitialized) return;
-
-    final inView = _isVideoInView();
-    if (inView == _videoInView) return;
-    _videoInView = inView;
-    if (inView) {
-      controller.play();
-    } else {
-      controller.pause();
-    }
+  /// Starts the video once it is ready. It sits above the scrolling text and
+  /// never leaves the screen, so there is nothing to track beyond this.
+  void _autoplay(VideoPlayerController controller) {
+    if (!mounted || _videoController != controller) return;
+    if (!controller.value.isInitialized) return;
+    controller.play();
   }
 
   Future<void> _initPlayer(
@@ -260,19 +226,15 @@ class _LessonPageState extends State<LessonPage> {
     }
 
     _videoController = controller;
-    _videoInView = false;
     setState(() => _status = _PlayerStatus.ready);
     // The player only gets its real size after this frame is laid out.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _syncPlaybackWithVisibility(),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoplay(controller));
     return true;
   }
 
   Future<void> _disposeVideo() async {
     final controller = _videoController;
     _videoController = null;
-    _videoInView = false;
     if (controller != null) {
       controller.removeListener(_videoListener);
       await controller.dispose();
@@ -283,6 +245,23 @@ class _LessonPageState extends State<LessonPage> {
     final url = _youtubeUrl;
     if (url == null) return;
     await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
+
+  // The lesson page stays mounted under the recording screen, so without this
+  // the video keeps playing — and the microphone records it. It is left paused
+  // on return: the learner has just finished speaking, not asked for sound.
+  Future<void> _openRecording() async {
+    _videoController?.pause();
+    final state = _bloc.state;
+    if (state is! LessonLoaded) return;
+    final lesson = state.navigation.current;
+    await context.router.push(
+      RecordingRoute(
+        lessonId: lesson.id,
+        lessonTitle: lesson.name,
+        nextLessonId: state.navigation.next?.id,
+      ),
+    );
   }
 
   // Auto-complete when 10s left
@@ -335,9 +314,9 @@ class _LessonPageState extends State<LessonPage> {
       },
       builder: (context, state) {
         if (state is LessonInitial) {
-          return const Scaffold(
+          return Scaffold(
             body: Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+              child: CircularProgressIndicator(color: context.palette.primary),
             ),
           );
         }
@@ -351,10 +330,10 @@ class _LessonPageState extends State<LessonPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.error_outline_rounded,
                       size: 48,
-                      color: AppColors.error,
+                      color: context.palette.errorText,
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -376,171 +355,84 @@ class _LessonPageState extends State<LessonPage> {
         // Wait until the player has settled, so its button exists to point at.
         if (_status != _PlayerStatus.loading && !_tourScheduled) {
           _tourScheduled = true;
-          final completed = lesson.isCompleted;
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => _showTourOnce(lessonCompleted: completed),
-          );
+          WidgetsBinding.instance.addPostFrameCallback((_) => _showTourOnce());
         }
 
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: context.palette.background,
           body: SafeArea(
             child: Column(
               children: [
-                // Scrollable content — the player scrolls away with it
+                // The picture and the title stay where they are; only the text
+                // under them scrolls.
+                Stack(
+                  children: [
+                    _LessonVideoArea(
+                      status: _status,
+                      controller: _videoController,
+                      fullscreenKey: _fullscreenKey,
+                      onOpenYoutube: _openYoutube,
+                      onRetry: () => _initPlayer(
+                        lesson,
+                        alreadyCompleted: lesson.isCompleted,
+                      ),
+                    ),
+                    // Over the picture, so Back is there the moment the lesson
+                    // opens.
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Semantics(
+                        button: true,
+                        label: 'Back',
+                        child: _RoundIconButton(
+                          icon: Icons.arrow_back_rounded,
+                          onPressed: () => context.router.pop(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          lesson.name,
+                          style: context.text.titleLarge,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      // Completes by itself near the end of the video; there
+                      // is nothing for the learner to press.
+                      if (lesson.isCompleted) ...[
+                        const SizedBox(width: 12),
+                        const _CompletedChip(),
+                      ],
+                    ],
+                  ),
+                ),
                 Expanded(
                   child: SingleChildScrollView(
-                    key: _scrollKey,
                     controller: _scrollController,
-                    child: Column(
-                      children: [
-                        KeyedSubtree(
-                          key: _videoKey,
-                          child: _LessonVideoArea(
-                            status: _status,
-                            controller: _videoController,
-                            fullscreenKey: _fullscreenKey,
-                            onOpenYoutube: _openYoutube,
-                            onRetry: () => _initPlayer(
-                              lesson,
-                              alreadyCompleted: lesson.isCompleted,
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  GestureDetector(
-                                    onTap: () => context.router.pop(),
-                                    child: const Icon(
-                                      Icons.arrow_back_rounded,
-                                      color: AppColors.darkText,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      lesson.name,
-                                      style: context.text.titleLarge,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              if (lesson.description != null &&
-                                  lesson.description!.isNotEmpty) ...[
-                                const SizedBox(height: 20),
-                                Text(
-                                  'Description',
-                                  style: context.text.titleMedium,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  lesson.description!,
-                                  style: context.text.bodyLarge,
-                                ),
-                              ],
-
-                              const SizedBox(height: 24),
-
-                              // Mark as complete button
-                              SizedBox(
-                                key: _completeKey,
-                                width: double.infinity,
-                                child: lesson.isCompleted
-                                    ? Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 14,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.successLight,
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            const Icon(
-                                              Icons.check_circle_rounded,
-                                              color: AppColors.success,
-                                              size: 20,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              'Completed',
-                                              style: context.text.labelLarge!
-                                                  .copyWith(
-                                                    color: AppColors.success,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-                                      )
-                                    : ElevatedButton.icon(
-                                        onPressed: loaded.isCompleting
-                                            ? null
-                                            : () => _bloc.add(
-                                                LessonComplete(lesson.id),
-                                              ),
-                                        icon: loaded.isCompleting
-                                            ? const SizedBox(
-                                                width: 18,
-                                                height: 18,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      color: Colors.white,
-                                                    ),
-                                              )
-                                            : const Icon(Icons.check_rounded),
-                                        label: Text(
-                                          loaded.isCompleting
-                                              ? 'Saving...'
-                                              : 'Mark as Complete',
-                                        ),
-                                      ),
-                              ),
-
-                              // TODO Uncomment when necessary
-                              const SizedBox(height: 16),
-
-                              // Record retelling button
-                              SizedBox(
-                                key: _recordKey,
-                                width: double.infinity,
-                                child: OutlinedButton.icon(
-                                  onPressed: () => context.router.push(
-                                    RecordingRoute(
-                                      lessonId: lesson.id,
-                                      lessonTitle: lesson.name,
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.mic_rounded),
-                                  label: const Text('Record Retelling'),
-                                ),
-                              ),
-                              const SizedBox(height: 32),
-                            ],
-                          ),
-                        ),
-                      ],
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Text(
+                        lesson.description ?? '',
+                        style: context.text.bodyLarge,
+                      ),
                     ),
                   ),
                 ),
 
-                // Prev / Next navigation
+                // The one thing to do next, always within reach
                 Container(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
                   decoration: BoxDecoration(
-                    color: AppColors.white,
+                    color: context.palette.surface,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.06),
@@ -549,38 +441,15 @@ class _LessonPageState extends State<LessonPage> {
                       ),
                     ],
                   ),
-                  child: Row(
-                    children: [
-                      if (nav.previous != null)
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
-                                _bloc.add(LessonLoad(nav.previous!.id)),
-                            icon: const Icon(Icons.arrow_back_rounded),
-                            label: const Text('Previous'),
-                          ),
-                        ),
-                      if (nav.previous != null && nav.next != null)
-                        const SizedBox(width: 12),
-                      if (nav.next != null)
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: () =>
-                                _bloc.add(LessonLoad(nav.next!.id)),
-                            icon: const Icon(Icons.arrow_forward_rounded),
-                            label: const Text('Next'),
-                            iconAlignment: IconAlignment.end,
-                          ),
-                        ),
-                      if (nav.previous == null && nav.next == null)
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: () => context.router.pop(),
-                            icon: const Icon(Icons.check_rounded),
-                            label: const Text('Finish'),
-                          ),
-                        ),
-                    ],
+                  // The point of the lesson is the retelling.
+                  child: SizedBox(
+                    key: _recordKey,
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _openRecording,
+                      icon: const Icon(Icons.mic_rounded),
+                      label: const Text('Record Retelling'),
+                    ),
                   ),
                 ),
               ],
@@ -588,6 +457,42 @@ class _LessonPageState extends State<LessonPage> {
           ),
         );
       },
+    );
+  }
+}
+
+class _CompletedChip extends StatelessWidget {
+  const _CompletedChip();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: palette.successLight,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.check_circle_rounded,
+            size: 14,
+            color: palette.successText,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            'Completed',
+            style: TextStyle(
+              color: palette.successText,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -620,13 +525,13 @@ class _LessonVideoArea extends StatelessWidget {
       );
     }
 
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.6;
+    final maxHeight = MediaQuery.sizeOf(context).height * _videoHeightFactor;
 
     Widget child;
     switch (status) {
       case _PlayerStatus.ready:
       case _PlayerStatus.loading:
-        child = const CircularProgressIndicator(color: AppColors.primary);
+        child = CircularProgressIndicator(color: context.palette.primary);
       case _PlayerStatus.youtube:
         child = _VideoMessage(
           icon: Icons.open_in_new_rounded,
@@ -706,7 +611,7 @@ class _LessonVideoPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.6;
+    final maxHeight = MediaQuery.sizeOf(context).height * _videoHeightFactor;
 
     // The video fills the full width and is cropped to fit the height cap,
     // rather than shrunk inside black side bars. Fullscreen shows it whole.
@@ -733,8 +638,14 @@ class _LessonVideoPlayer extends StatelessWidget {
                 ),
                 _TapToPlay(controller: controller),
                 Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: VideoSeekBar(controller: controller),
+                ),
+                Positioned(
                   right: 4,
-                  bottom: 4,
+                  bottom: SeekBar.touchHeight + 4,
                   child: _FullscreenButton(
                     key: fullscreenKey,
                     controller: controller,
@@ -898,8 +809,17 @@ class _FullscreenVideoPageState extends State<FullscreenVideoPage> {
                 ),
               ),
               Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: SafeArea(
+                  top: false,
+                  child: VideoSeekBar(controller: widget.controller),
+                ),
+              ),
+              Positioned(
                 right: 12,
-                bottom: 12,
+                bottom: SeekBar.touchHeight + 16,
                 child: SafeArea(
                   child: _RoundIconButton(
                     icon: Icons.fullscreen_exit_rounded,

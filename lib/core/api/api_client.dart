@@ -79,6 +79,26 @@ class ApiClient {
     }
   }
 
+  /// [data] may be a [FormData] for a file upload, in which case Dio sets the
+  /// multipart content type itself.
+  Future<Response> patch(
+    String path, {
+    Json? params,
+    Object? data,
+    bool putToken = true,
+  }) async {
+    try {
+      return await _dio.patch(
+        path,
+        queryParameters: params,
+        data: data,
+        options: Options(extra: {'putToken': putToken}),
+      );
+    } on DioException catch (e) {
+      throw _translate(e);
+    }
+  }
+
   Future<Response> delete(
     String path, {
     Json? params,

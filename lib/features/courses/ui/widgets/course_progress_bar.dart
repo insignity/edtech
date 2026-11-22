@@ -36,7 +36,7 @@ class CourseProgressBar extends StatelessWidget {
               builder: (context, fraction, _) => LinearProgressIndicator(
                 value: fraction,
                 minHeight: 8,
-                backgroundColor: AppColors.grayLight,
+                backgroundColor: context.palette.grayLight,
                 valueColor: AlwaysStoppedAnimation(color),
               ),
             ),

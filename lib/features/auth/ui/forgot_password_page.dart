@@ -25,7 +25,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Forgot Password'),
         leading: BackButton(onPressed: () => context.router.pop()),
@@ -63,12 +63,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
+                        color: context.palette.primaryLight,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.lock_reset_rounded,
-                        color: AppColors.primary,
+                        color: context.palette.primary,
                         size: 40,
                       ),
                     ),
@@ -110,7 +110,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
                                   width: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: AppColors.white,
+                                    color: AppColors.onPrimary,
                                   ),
                                 )
                               : const Text('SEND RESET LINK'),
@@ -126,7 +126,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
                           onTap: () => context.router.pop(),
                           child: Text(
                             'Sign in',
-                            style: context.text.bodyMedium! + AppColors.primary,
+                            style: context.text.bodyMedium! + context.palette.primary,
                           ),
                         ),
                       ],

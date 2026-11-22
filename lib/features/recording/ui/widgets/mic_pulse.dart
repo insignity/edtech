@@ -42,7 +42,7 @@ class _MicPulseState extends State<MicPulse>
                   height: _size + 44 * t,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.primary.withValues(alpha: 0.25 * (1 - t)),
+                    color: context.palette.primary.withValues(alpha: 0.25 * (1 - t)),
                   ),
                 );
               },
@@ -50,14 +50,14 @@ class _MicPulseState extends State<MicPulse>
             Container(
               width: _size,
               height: _size,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.primaryLight,
+                color: context.palette.primaryLight,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.mic_rounded,
                 size: 62,
-                color: AppColors.primary,
+                color: context.palette.primary,
               ),
             ),
           ],

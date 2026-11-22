@@ -31,7 +31,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Set New Password'),
         leading: BackButton(onPressed: () => context.router.pop()),
@@ -77,12 +77,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
+                        color: context.palette.primaryLight,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.lock_open_rounded,
-                        color: AppColors.primary,
+                        color: context.palette.primary,
                         size: 40,
                       ),
                     ),
@@ -136,7 +136,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                                   width: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: AppColors.white,
+                                    color: AppColors.onPrimary,
                                   ),
                                 )
                               : const Text('RESET PASSWORD'),

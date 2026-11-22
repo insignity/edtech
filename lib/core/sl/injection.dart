@@ -7,6 +7,9 @@ import 'package:edtech/core/services/crash/crash_reporter.dart';
 import 'package:edtech/core/services/onboarding/onboarding_service.dart';
 import 'package:edtech/core/services/session/session_events.dart';
 import 'package:edtech/core/services/token/token_service.dart';
+import 'package:edtech/core/services/permissions/app_settings_opener.dart';
+import 'package:edtech/core/services/theme/theme_service.dart';
+import 'package:edtech/features/profile/data/services/avatar_picker.dart';
 import 'package:edtech/features/auth/data/auth_api.dart';
 import 'package:edtech/features/courses/data/courses_api.dart';
 import 'package:edtech/features/courses/data/courses_repository.dart';
@@ -49,6 +52,9 @@ void injectServiceLocator(CrashReporter crashReporter) {
   sl.registerLazySingleton<TokenService>(() => TokenServiceImpl(sl()));
   sl.registerLazySingleton<SessionEvents>(() => SessionEvents());
   sl.registerLazySingleton<OnboardingService>(() => OnboardingServiceImpl());
+  sl.registerLazySingleton<ThemeService>(() => ThemeService());
+  sl.registerLazySingleton<AvatarPicker>(() => GalleryAvatarPicker());
+  sl.registerLazySingleton<AppSettingsOpener>(() => SystemAppSettingsOpener());
 
   // Day-long copy of course data, so reopening a screen costs no request.
   // Cleared on logout and session expiry — it holds per-learner progress.
@@ -105,7 +111,12 @@ void injectServiceLocator(CrashReporter crashReporter) {
   sl.registerFactory<CourseDetailsBloc>(() => CourseDetailsBloc(sl()));
   sl.registerFactory<LessonBloc>(() => LessonBloc(sl()));
   sl.registerFactory<RecordingBloc>(
-    () => RecordingBloc(recorder: sl(), player: sl(), repository: sl()),
+    () => RecordingBloc(
+      recorder: sl(),
+      player: sl(),
+      repository: sl(),
+      onReviewed: sl<CoursesRepository>().completeLessonIfNeeded,
+    ),
   );
   sl.registerFactory<SpeakingHistoryBloc>(() => SpeakingHistoryBloc(sl()));
   sl.registerFactory<AttemptDetailsBloc>(() => AttemptDetailsBloc(sl()));

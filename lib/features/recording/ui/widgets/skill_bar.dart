@@ -21,14 +21,14 @@ class SkillBar extends StatelessWidget {
             Text(
               label,
               style: context.text.titleMedium!.copyWith(
-                color: AppColors.textSecondary,
+                color: context.palette.gray,
               ),
             ),
             Text(
               '$value',
               style: context.text.titleMedium!.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.darkText,
+                color: context.palette.darkText,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -40,8 +40,8 @@ class SkillBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: (value / 100).clamp(0.0, 1.0),
             minHeight: 6,
-            backgroundColor: AppColors.grayLight,
-            color: AppColors.primary,
+            backgroundColor: context.palette.grayLight,
+            color: context.palette.primary,
           ),
         ),
       ],

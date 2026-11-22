@@ -17,6 +17,10 @@ class RecordingBloc extends Bloc<RecordingEvent, RecordingState> {
   final AudioPlayerService player;
   final RecordingRepository repository;
 
+  /// Told which lesson's retelling was just reviewed, before the result is
+  /// shown, so progress is already up to date when the learner moves on.
+  final Future<void> Function(String lessonId)? onReviewed;
+
   /// Hard cap from the design — the timer stops itself at 2:00.
   static const Duration maxDuration = Duration(minutes: 2);
 
@@ -24,6 +28,13 @@ class RecordingBloc extends Bloc<RecordingEvent, RecordingState> {
   static const int waveformBars = 28;
 
   static const Duration _tickInterval = Duration(milliseconds: 120);
+
+  /// A second tap while the permission prompt is up must not start a second
+  /// capture.
+  bool _starting = false;
+
+  /// The lesson being retold, remembered from the moment it is submitted.
+  String? _lessonId;
 
   final Stopwatch _stopwatch = Stopwatch();
   Timer? _ticker;
@@ -37,7 +48,8 @@ class RecordingBloc extends Bloc<RecordingEvent, RecordingState> {
     required this.recorder,
     required this.player,
     required this.repository,
-  }) : super(RecordingIdle()) {
+    this.onReviewed,
+  }) : super(RecordingReady()) {
     on<RecordingRequested>(_onRequested);
     on<RecordingTicked>(_onTicked);
     on<RecordingStopRequested>(_onStopRequested);
@@ -56,6 +68,16 @@ class RecordingBloc extends Bloc<RecordingEvent, RecordingState> {
     RecordingRequested event,
     Emitter<RecordingState> emit,
   ) async {
+    if (_starting) return;
+    _starting = true;
+    try {
+      await _startCapture(emit);
+    } finally {
+      _starting = false;
+    }
+  }
+
+  Future<void> _startCapture(Emitter<RecordingState> emit) async {
     if (!await recorder.hasPermission()) {
       emit(RecordingPermissionDenied());
       return;
@@ -103,7 +125,9 @@ class RecordingBloc extends Bloc<RecordingEvent, RecordingState> {
 
     final path = await recorder.stop();
     if (path == null) {
-      emit(RecordingIdle());
+      // Nothing was captured; let the learner try again rather than sit on a
+      // spinner that will never finish.
+      emit(RecordingReady());
       return;
     }
 
@@ -189,6 +213,7 @@ class RecordingBloc extends Bloc<RecordingEvent, RecordingState> {
     };
     if (path == null) return;
 
+    _lessonId = event.lessonId;
     await _stopPlayback();
     emit(RecordingAnalyzing(path: path, duration: duration, levels: levels));
 
@@ -227,10 +252,10 @@ class RecordingBloc extends Bloc<RecordingEvent, RecordingState> {
     emit((state as RecordingAnalyzing).withResult(event.result));
   }
 
-  void _onAnalysisFinished(
+  Future<void> _onAnalysisFinished(
     RecordingAnalysisFinished event,
     Emitter<RecordingState> emit,
-  ) {
+  ) async {
     if (state is! RecordingAnalyzing) return;
     final current = state as RecordingAnalyzing;
 
@@ -248,7 +273,21 @@ class RecordingBloc extends Bloc<RecordingEvent, RecordingState> {
       );
       return;
     }
+    await _markReviewed();
+    // The screen may have been closed while that was going out.
+    if (isClosed) return;
     emit(RecordingAnalyzed(result));
+  }
+
+  /// Counts the lesson as done. A failure here must never cost the learner
+  /// their result — progress catches up the next time a lesson completes.
+  Future<void> _markReviewed() async {
+    final lessonId = _lessonId;
+    final callback = onReviewed;
+    if (lessonId == null || callback == null) return;
+    try {
+      await callback(lessonId).timeout(const Duration(seconds: 8));
+    } catch (_) {}
   }
 
   void _onAnalysisFailed(
@@ -301,12 +340,20 @@ class RecordingBloc extends Bloc<RecordingEvent, RecordingState> {
 
   @override
   Future<void> close() async {
+    // A take that was never sent has nowhere left to go once the screen is
+    // gone. One that is being analysed is still being read by the upload.
+    final unsentPath = switch (state) {
+      RecordingReview(:final path) => path,
+      RecordingFailed(:final path) => path,
+      _ => null,
+    };
     await _stopCapture();
     await _positionSubscription?.cancel();
     await _completionSubscription?.cancel();
     await _analysisSubscription?.cancel();
     await recorder.dispose();
     await player.dispose();
+    if (unsentPath != null) await recorder.deleteFile(unsentPath);
     return super.close();
   }
 }

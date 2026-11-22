@@ -89,6 +89,9 @@ class TokenInterceptor implements Interceptor {
 
     final retryOptions = err.requestOptions;
     retryOptions.headers['Authorization'] = 'Bearer $access';
+    // An upload's body is a one-shot stream, already spent by the first try.
+    final body = retryOptions.data;
+    if (body is FormData) retryOptions.data = body.clone();
     try {
       handler.resolve(await _refreshDio.fetch(retryOptions));
     } on DioException catch (e) {

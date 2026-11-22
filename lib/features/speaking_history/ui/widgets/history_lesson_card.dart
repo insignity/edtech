@@ -30,9 +30,9 @@ class _HistoryLessonCardState extends State<HistoryLessonCard> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.palette.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -78,7 +78,7 @@ class _HistoryLessonCardState extends State<HistoryLessonCard> {
                       if (lesson.latestAttemptAt != null)
                         Text(
                           formatHistoryDate(lesson.latestAttemptAt!),
-                          style: context.text.labelMedium! + AppColors.gray,
+                          style: context.text.labelMedium! + context.palette.gray,
                         ),
                     ],
                   ),
@@ -88,14 +88,14 @@ class _HistoryLessonCardState extends State<HistoryLessonCard> {
                       children: [
                         Text(
                           _expanded ? 'Hide attempts' : 'Show attempts',
-                          style: context.text.labelMedium! + AppColors.primary,
+                          style: context.text.labelMedium! + context.palette.primary,
                         ),
                         Icon(
                           _expanded
                               ? Icons.keyboard_arrow_up_rounded
                               : Icons.keyboard_arrow_down_rounded,
                           size: 20,
-                          color: AppColors.primary,
+                          color: context.palette.primary,
                         ),
                       ],
                     ),
@@ -176,8 +176,8 @@ class _AttemptRow extends StatelessWidget {
           : null,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.palette.border)),
         ),
         child: Row(
           children: [
@@ -185,7 +185,7 @@ class _AttemptRow extends StatelessWidget {
               width: 34,
               child: Text(
                 '#${attempt.attemptNumber}',
-                style: context.text.labelMedium! + AppColors.gray,
+                style: context.text.labelMedium! + context.palette.gray,
               ),
             ),
             Expanded(
@@ -204,13 +204,13 @@ class _AttemptRow extends StatelessWidget {
                   else
                     Text(
                       _statusLabel(attempt.status),
-                      style: context.text.bodyMedium! + AppColors.gray,
+                      style: context.text.bodyMedium! + context.palette.gray,
                     ),
                   if (attempt.createdAt != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       formatHistoryDateTime(attempt.createdAt!),
-                      style: context.text.labelMedium! + AppColors.grayMuted,
+                      style: context.text.labelMedium! + context.palette.grayMuted,
                     ),
                   ],
                 ],
@@ -226,11 +226,11 @@ class _AttemptRow extends StatelessWidget {
                         .copyWith(
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ) +
-                    bandColor(ScoreBand.of(attempt.overallScore!)),
+                    bandColor(context, ScoreBand.of(attempt.overallScore!)),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.grayMuted,
+                color: context.palette.grayMuted,
               ),
             ],
           ],
@@ -252,12 +252,12 @@ class _ScoreBadge extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.grayLight,
+          color: context.palette.grayLight,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
           '—',
-          style: context.text.titleLarge! + AppColors.grayMuted,
+          style: context.text.titleLarge! + context.palette.grayMuted,
         ),
       );
     }
@@ -267,7 +267,7 @@ class _ScoreBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: bandBackground(band),
+        color: bandBackground(context, band),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
@@ -276,7 +276,7 @@ class _ScoreBadge extends StatelessWidget {
             context.text.titleLarge!
                 .weight(FontWeight.w700)
                 .copyWith(fontFeatures: const [FontFeature.tabularFigures()]) +
-            bandColor(band),
+            bandColor(context, band),
       ),
     );
   }
@@ -292,12 +292,12 @@ class _Chip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.primaryLight,
+        color: context.palette.primaryLight,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         text,
-        style: context.text.labelMedium! + AppColors.primaryDeep,
+        style: context.text.labelMedium! + context.palette.onPrimaryLight,
       ),
     );
   }

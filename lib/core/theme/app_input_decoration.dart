@@ -3,13 +3,15 @@ part of 'app_themes.dart';
 class AppInputDecorationTheme {
   static final borderRadius = BorderRadius.circular(16);
 
-  static final mobile = InputDecorationTheme(
+  static InputDecorationTheme get mobile => of(AppPalette.light);
+
+  static InputDecorationTheme of(AppPalette p) => InputDecorationTheme(
     filled: true,
-    fillColor: AppColors.grayLight,
-    labelStyle: GoogleFonts.manrope(color: AppColors.gray, fontSize: 14),
-    hintStyle: GoogleFonts.manrope(color: AppColors.grayMuted, fontSize: 15),
+    fillColor: p.grayLight,
+    labelStyle: GoogleFonts.manrope(color: p.gray, fontSize: 14),
+    hintStyle: GoogleFonts.manrope(color: p.grayMuted, fontSize: 15),
     floatingLabelStyle: GoogleFonts.manrope(
-      color: AppColors.primary,
+      color: p.primary,
       fontSize: 12,
       fontWeight: FontWeight.w500,
     ),
@@ -23,7 +25,7 @@ class AppInputDecorationTheme {
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: borderRadius,
-      borderSide: const BorderSide(color: AppColors.primary, width: 2),
+      borderSide: BorderSide(color: p.primary, width: 2),
     ),
     errorBorder: OutlineInputBorder(
       borderRadius: borderRadius,

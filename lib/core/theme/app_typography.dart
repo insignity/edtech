@@ -6,48 +6,50 @@ abstract class AppFonts {
 
 class AppTextTheme {
   // Manrope, three weights only: 400 / 500 / 700.
-  static TextTheme get mobile => TextTheme(
+  static TextTheme get mobile => of(AppPalette.light);
+
+  static TextTheme of(AppPalette p) => TextTheme(
     displaySmall: GoogleFonts.manrope(
       fontWeight: FontWeight.w700,
       fontSize: 38,
       height: 1.1,
-      color: AppColors.darkText,
+      color: p.darkText,
     ),
     headlineMedium: GoogleFonts.manrope(
       fontWeight: FontWeight.w700,
       fontSize: 26,
       height: 1.25,
-      color: AppColors.darkText,
+      color: p.darkText,
     ),
     headlineSmall: GoogleFonts.manrope(
       fontWeight: FontWeight.w700,
       fontSize: 22,
       height: 1.3,
-      color: AppColors.darkText,
+      color: p.darkText,
     ),
     titleLarge: GoogleFonts.manrope(
       fontWeight: FontWeight.w700,
       fontSize: 17,
       height: 1.4,
-      color: AppColors.darkText,
+      color: p.darkText,
     ),
     titleMedium: GoogleFonts.manrope(
       fontWeight: FontWeight.w500,
       fontSize: 15,
       height: 1.4,
-      color: AppColors.darkText,
+      color: p.darkText,
     ),
     bodyLarge: GoogleFonts.manrope(
       fontWeight: FontWeight.w400,
       fontSize: 15,
       height: 1.55,
-      color: AppColors.textSecondary,
+      color: p.gray,
     ),
     bodyMedium: GoogleFonts.manrope(
       fontWeight: FontWeight.w400,
       fontSize: 14,
       height: 1.5,
-      color: AppColors.gray,
+      color: p.gray,
     ),
     labelLarge: GoogleFonts.manrope(
       fontWeight: FontWeight.w500,
@@ -58,7 +60,7 @@ class AppTextTheme {
       fontWeight: FontWeight.w500,
       fontSize: 13,
       height: 1.4,
-      color: AppColors.gray,
+      color: p.gray,
     ),
     // Pill badges and uppercase section labels.
     labelSmall: GoogleFonts.manrope(
@@ -66,7 +68,7 @@ class AppTextTheme {
       fontSize: 11,
       height: 1.3,
       letterSpacing: 0.5,
-      color: AppColors.gray,
+      color: p.gray,
     ),
   );
 }

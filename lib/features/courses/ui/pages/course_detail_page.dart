@@ -5,6 +5,7 @@ import 'package:edtech/shared/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../data/lesson_access.dart';
 import '../bloc/course_details/course_details_bloc.dart';
 import '../widgets/course_progress_bar.dart';
 
@@ -35,12 +36,12 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       body: BlocBuilder<CourseDetailsBloc, CourseDetailsState>(
         builder: (context, state) {
           if (state is CourseDetailsLoading || state is CourseDetailsInitial) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+            return Center(
+              child: CircularProgressIndicator(color: context.palette.primary),
             );
           }
 
@@ -51,10 +52,10 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.error_outline_rounded,
                       size: 48,
-                      color: AppColors.error,
+                      color: context.palette.errorText,
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -81,7 +82,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
           final lessons = loaded.lessons;
 
           return RefreshIndicator(
-            color: AppColors.primary,
+            color: context.palette.primary,
             onRefresh: _refresh,
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -90,13 +91,13 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                 SliverAppBar(
                   expandedHeight: 240,
                   pinned: true,
-                  backgroundColor: AppColors.white,
+                  backgroundColor: context.palette.surface,
                   leading: GestureDetector(
                     onTap: () => context.router.pop(),
                     child: Container(
                       margin: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColors.white,
+                        color: context.palette.surface,
                         borderRadius: BorderRadius.circular(10),
                         boxShadow: [
                           BoxShadow(
@@ -105,9 +106,9 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.arrow_back_rounded,
-                        color: AppColors.darkText,
+                        color: context.palette.darkText,
                       ),
                     ),
                   ),
@@ -171,6 +172,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                         child: _LessonTile(
                           number: index + 1,
                           lesson: lesson,
+                          locked: !isLessonUnlocked(lessons, index),
                           onTap: () async {
                             await context.router.push(
                               LessonRoute(lessonId: lesson.id),
@@ -193,9 +195,9 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
   Widget _imageFallback() {
     return Container(
-      color: AppColors.primaryLight,
-      child: const Center(
-        child: Icon(Icons.school_rounded, size: 64, color: AppColors.primary),
+      color: context.palette.primaryLight,
+      child: Center(
+        child: Icon(Icons.school_rounded, size: 64, color: context.palette.primary),
       ),
     );
   }
@@ -206,81 +208,127 @@ class _LessonTile extends StatelessWidget {
   final dynamic lesson;
   final VoidCallback onTap;
 
+  /// The lesson before it is not done yet.
+  final bool locked;
+
   const _LessonTile({
     required this.number,
     required this.lesson,
     required this.onTap,
+    required this.locked,
   });
+
+  void _explainLock(BuildContext context) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Finish lesson ${number - 1} to unlock this one.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.primaryDeep,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Center(
-                child: Text(
-                  '$number',
-                  style: context.text.labelLarge!.copyWith(
-                    color: AppColors.primary,
+    final palette = context.palette;
+
+    return Semantics(
+      button: true,
+      enabled: !locked,
+      hint: locked ? 'Locked. Finish the previous lesson first.' : null,
+      child: InkWell(
+        onTap: locked ? () => _explainLock(context) : onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Opacity(
+          // Dimmed, not hidden: the learner should see what is coming.
+          opacity: locked ? 0.55 : 1,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: palette.border),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: palette.primaryLight,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Center(
+                    child: locked
+                        ? Icon(
+                            Icons.lock_rounded,
+                            key: const Key('lesson_lock'),
+                            size: 18,
+                            color: palette.primary,
+                          )
+                        : Text(
+                            '$number',
+                            style: context.text.labelLarge!.copyWith(
+                              color: palette.primary,
+                            ),
+                          ),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    lesson.name as String,
-                    style: context.text.bodyLarge,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (lesson.isCompleted as bool) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.check_circle_rounded,
-                          size: 14,
-                          color: AppColors.success,
-                        ),
-                        const SizedBox(width: 4),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        lesson.name as String,
+                        style: context.text.bodyLarge,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (locked) ...[
+                        const SizedBox(height: 4),
                         Text(
-                          'Completed',
-                          style: context.text.labelSmall!.copyWith(
-                            color: AppColors.success,
-                          ),
+                          'Finish the previous lesson to unlock',
+                          style: context.text.labelSmall,
+                        ),
+                      ] else if (lesson.isCompleted as bool) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 14,
+                              color: palette.successText,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Completed',
+                              style: context.text.labelSmall!.copyWith(
+                                color: palette.successText,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
-                    ),
-                  ],
-                ],
-              ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  locked
+                      ? Icons.lock_outline_rounded
+                      : Icons.play_circle_outline_rounded,
+                  color: locked ? palette.grayMuted : palette.primary,
+                  size: 28,
+                ),
+              ],
             ),
-            const Icon(
-              Icons.play_circle_outline_rounded,
-              color: AppColors.primary,
-              size: 28,
-            ),
-          ],
+          ),
         ),
       ),
     );

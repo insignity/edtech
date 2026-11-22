@@ -21,7 +21,11 @@ abstract class AppColors {
   static const Color error = Color(0xFFA0463E);
   static const Color errorLight = Color(0xFFF7E9E7);
 
-  // Neutrals
+  /// Text and icons that sit on a [primary] fill — white in either theme.
+  static const Color onPrimary = Color(0xFFFFFFFF);
+
+  // Neutrals. These are the LIGHT values; inside widgets read them from
+  // `context.palette`, which follows the theme the learner picked.
   static const Color darkText = Color(0xFF232130);      // Warm black, violet cast
   static const Color gray = Color(0xFF6F6C7E);          // Captions, metadata
   static const Color textSecondary = gray;

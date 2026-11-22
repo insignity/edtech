@@ -3,6 +3,7 @@ part of 'recording_bloc.dart';
 @immutable
 sealed class RecordingEvent {}
 
+/// The learner asked to start recording.
 class RecordingRequested extends RecordingEvent {}
 
 class RecordingStopRequested extends RecordingEvent {}

@@ -323,6 +323,7 @@ class RecordingRoute extends PageRouteInfo<RecordingRouteArgs> {
     Key? key,
     required String lessonId,
     String lessonTitle = 'Retelling',
+    String? nextLessonId,
     List<PageRouteInfo>? children,
   }) : super(
          RecordingRoute.name,
@@ -330,6 +331,7 @@ class RecordingRoute extends PageRouteInfo<RecordingRouteArgs> {
            key: key,
            lessonId: lessonId,
            lessonTitle: lessonTitle,
+           nextLessonId: nextLessonId,
          ),
          rawPathParams: {'lessonId': lessonId},
          initialChildren: children,
@@ -350,6 +352,7 @@ class RecordingRoute extends PageRouteInfo<RecordingRouteArgs> {
           key: args.key,
           lessonId: args.lessonId,
           lessonTitle: args.lessonTitle,
+          nextLessonId: args.nextLessonId,
         ),
       );
     },
@@ -361,6 +364,7 @@ class RecordingRouteArgs {
     this.key,
     required this.lessonId,
     this.lessonTitle = 'Retelling',
+    this.nextLessonId,
   });
 
   final Key? key;
@@ -369,9 +373,11 @@ class RecordingRouteArgs {
 
   final String lessonTitle;
 
+  final String? nextLessonId;
+
   @override
   String toString() {
-    return 'RecordingRouteArgs{key: $key, lessonId: $lessonId, lessonTitle: $lessonTitle}';
+    return 'RecordingRouteArgs{key: $key, lessonId: $lessonId, lessonTitle: $lessonTitle, nextLessonId: $nextLessonId}';
   }
 
   @override
@@ -380,11 +386,16 @@ class RecordingRouteArgs {
     if (other is! RecordingRouteArgs) return false;
     return key == other.key &&
         lessonId == other.lessonId &&
-        lessonTitle == other.lessonTitle;
+        lessonTitle == other.lessonTitle &&
+        nextLessonId == other.nextLessonId;
   }
 
   @override
-  int get hashCode => key.hashCode ^ lessonId.hashCode ^ lessonTitle.hashCode;
+  int get hashCode =>
+      key.hashCode ^
+      lessonId.hashCode ^
+      lessonTitle.hashCode ^
+      nextLessonId.hashCode;
 }
 
 /// generated route for
@@ -468,6 +479,7 @@ class ResultsRoute extends PageRouteInfo<ResultsRouteArgs> {
     required RetellingResult result,
     required String lessonId,
     String lessonTitle = 'Retelling',
+    String? nextLessonId,
     List<PageRouteInfo>? children,
   }) : super(
          ResultsRoute.name,
@@ -476,6 +488,7 @@ class ResultsRoute extends PageRouteInfo<ResultsRouteArgs> {
            result: result,
            lessonId: lessonId,
            lessonTitle: lessonTitle,
+           nextLessonId: nextLessonId,
          ),
          initialChildren: children,
        );
@@ -491,6 +504,7 @@ class ResultsRoute extends PageRouteInfo<ResultsRouteArgs> {
         result: args.result,
         lessonId: args.lessonId,
         lessonTitle: args.lessonTitle,
+        nextLessonId: args.nextLessonId,
       );
     },
   );
@@ -502,6 +516,7 @@ class ResultsRouteArgs {
     required this.result,
     required this.lessonId,
     this.lessonTitle = 'Retelling',
+    this.nextLessonId,
   });
 
   final Key? key;
@@ -512,9 +527,11 @@ class ResultsRouteArgs {
 
   final String lessonTitle;
 
+  final String? nextLessonId;
+
   @override
   String toString() {
-    return 'ResultsRouteArgs{key: $key, result: $result, lessonId: $lessonId, lessonTitle: $lessonTitle}';
+    return 'ResultsRouteArgs{key: $key, result: $result, lessonId: $lessonId, lessonTitle: $lessonTitle, nextLessonId: $nextLessonId}';
   }
 
   @override
@@ -524,12 +541,17 @@ class ResultsRouteArgs {
     return key == other.key &&
         result == other.result &&
         lessonId == other.lessonId &&
-        lessonTitle == other.lessonTitle;
+        lessonTitle == other.lessonTitle &&
+        nextLessonId == other.nextLessonId;
   }
 
   @override
   int get hashCode =>
-      key.hashCode ^ result.hashCode ^ lessonId.hashCode ^ lessonTitle.hashCode;
+      key.hashCode ^
+      result.hashCode ^
+      lessonId.hashCode ^
+      lessonTitle.hashCode ^
+      nextLessonId.hashCode;
 }
 
 /// generated route for

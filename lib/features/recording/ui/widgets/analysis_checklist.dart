@@ -26,8 +26,8 @@ class AnalysisChecklist extends StatelessWidget {
                     step.label,
                     style: context.text.titleMedium!.copyWith(
                       color: _statusOf(step) == _Status.pending
-                          ? AppColors.grayMuted
-                          : AppColors.darkText,
+                          ? context.palette.grayMuted
+                          : context.palette.darkText,
                     ),
                   ),
                 ),
@@ -67,17 +67,17 @@ class _Marker extends StatelessWidget {
             shape: BoxShape.circle,
             color: AppColors.success,
           ),
-          child: Icon(Icons.check_rounded, size: 13, color: AppColors.white),
+          child: Icon(Icons.check_rounded, size: 13, color: AppColors.onPrimary),
         ),
-        _Status.active => const CircularProgressIndicator(
+        _Status.active => CircularProgressIndicator(
           strokeWidth: 2.5,
-          color: AppColors.primary,
-          backgroundColor: AppColors.primaryLight,
+          color: context.palette.primary,
+          backgroundColor: context.palette.primaryLight,
         ),
         _Status.pending => DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.border, width: 2),
+            border: Border.all(color: context.palette.border, width: 2),
           ),
         ),
       },

@@ -113,7 +113,7 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.palette.background,
         body: SafeArea(
           child: Column(
             children: [
@@ -128,12 +128,12 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
                         width: 72,
                         height: 72,
                         decoration: BoxDecoration(
-                          color: AppColors.primaryLight,
+                          color: context.palette.primaryLight,
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.mark_email_unread_outlined,
-                          color: AppColors.primary,
+                          color: context.palette.primary,
                           size: 40,
                         ),
                       ),
@@ -247,14 +247,14 @@ class _Step extends StatelessWidget {
             width: 26,
             height: 26,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppColors.primaryLight,
+            decoration: BoxDecoration(
+              color: context.palette.primaryLight,
               shape: BoxShape.circle,
             ),
             child: Text(
               '$number',
-              style: const TextStyle(
-                color: AppColors.primary,
+              style: TextStyle(
+                color: context.palette.primary,
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
               ),

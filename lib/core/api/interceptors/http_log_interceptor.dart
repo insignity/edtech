@@ -48,9 +48,20 @@ class HttpLogInterceptor extends Interceptor {
 
   String _preview(Object? data) {
     if (data == null) return '';
+    // An upload's body is a stream, not JSON: describe it, never read it.
+    if (data is FormData) return ' ${_describe(data)}';
     final redacted = _redact(data);
     final text = redacted is String ? redacted : jsonEncode(redacted);
     return ' $text';
+  }
+
+  String _describe(FormData form) {
+    final fields = [for (final f in form.fields) f.key];
+    final files = [
+      for (final f in form.files)
+        '${f.key}=${f.value.filename ?? 'file'} (${f.value.length} bytes)',
+    ];
+    return '[multipart fields: ${fields.join(', ')}; files: ${files.join(', ')}]';
   }
 
   Object? _redact(Object? value) {

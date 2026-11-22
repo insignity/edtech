@@ -157,6 +157,25 @@ void main() {
     },
   );
 
+  test(
+    'an upload is retried with a fresh body, not the one already sent',
+    () async {
+      // A FormData can be sent once; reusing it would throw before the retry.
+      final form = FormData.fromMap({
+        'avatar': MultipartFile.fromBytes([1, 2, 3], filename: 'avatar.jpg'),
+      });
+
+      final response = await dio.patch(
+        '/protected/',
+        data: form,
+        options: Options(extra: {'putToken': true}),
+      );
+
+      expect(response.statusCode, 200);
+      expect(backend.refreshCalls, 1);
+    },
+  );
+
   test('parallel 401s share a single refresh', () async {
     final results = await Future.wait([call(), call(), call()]);
     await Future<void>.delayed(Duration.zero);

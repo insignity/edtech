@@ -17,6 +17,7 @@ class SpeakingHistoryBloc
   SpeakingHistoryBloc(this.repository) : super(SpeakingHistoryInitial()) {
     on<SpeakingHistoryFetch>(_onFetch);
     on<SpeakingHistoryLoadMore>(_onLoadMore);
+    on<SpeakingHistoryRefresh>(_onRefresh);
   }
 
   Future<void> _onFetch(
@@ -36,6 +37,38 @@ class SpeakingHistoryBloc
       );
     } catch (e) {
       emit(SpeakingHistoryError(e.toString()));
+    }
+  }
+
+  Future<void> _onRefresh(
+    SpeakingHistoryRefresh event,
+    Emitter<SpeakingHistoryState> emit,
+  ) async {
+    final current = state;
+    // Already on its way in, or never loaded: the ordinary fetch covers it.
+    if (current is SpeakingHistoryInitial ||
+        current is SpeakingHistoryLoading) {
+      return;
+    }
+    if (current is! SpeakingHistoryLoaded) {
+      add(SpeakingHistoryFetch());
+      return;
+    }
+    // A page is being appended; its result would race this one.
+    if (current.isLoadingMore) return;
+
+    try {
+      final result = await repository.getHistory(page: 1, pageSize: pageSize);
+      emit(
+        SpeakingHistoryLoaded(
+          lessons: result.lessons,
+          count: result.count,
+          hasMore: result.hasMore,
+          page: 1,
+        ),
+      );
+    } catch (_) {
+      // Stale beats blank: keep showing the list the learner already has.
     }
   }
 

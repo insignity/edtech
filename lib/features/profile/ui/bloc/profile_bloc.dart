@@ -12,6 +12,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
 
   ProfileBloc(this.repository) : super(ProfileInitial()) {
     on<FetchProfile>(_onFetchProfile);
+    on<RefreshProfile>(_onRefreshProfile);
+    on<UploadAvatar>(_onUploadAvatar);
     on<DeleteAccount>(_onDeleteAccount);
   }
 
@@ -26,6 +28,60 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     } catch (e) {
       emit(ProfileError(e.toString()));
     }
+  }
+
+  Future<void> _onRefreshProfile(
+    RefreshProfile event,
+    Emitter<ProfileState> emit,
+  ) async {
+    final previous = state;
+    // Nothing on screen to keep, so this is just a first load.
+    if (previous is! ProfileLoaded) {
+      add(FetchProfile());
+      return;
+    }
+    try {
+      emit(ProfileLoaded(await repository.fetchProfile()));
+    } catch (_) {
+      // Stale beats blank: keep the profile and say the refresh did not work.
+      emit(ProfileLoaded(previous.user, refreshFailed: true));
+    }
+  }
+
+  Future<void> _onUploadAvatar(
+    UploadAvatar event,
+    Emitter<ProfileState> emit,
+  ) async {
+    final previous = state;
+    // Nothing to attach a picture to, or one is already on its way.
+    if (previous is! ProfileLoaded || previous.avatarUploading) return;
+
+    emit(ProfileLoaded(previous.user, avatarUploading: true));
+    try {
+      emit(ProfileLoaded(await repository.updateAvatar(event.path)));
+    } catch (e) {
+      emit(ProfileLoaded(previous.user, avatarError: _avatarErrorMessage(e)));
+    }
+  }
+
+  /// What went wrong with an upload, as a sentence the learner can act on.
+  static String _avatarErrorMessage(Object error) {
+    if (error is RateLimitException) return error.message;
+    if (error is ApiException) {
+      switch (error.statusCode) {
+        case null:
+          return 'No answer from the server. Check your connection and try '
+              'again.';
+        case 413:
+          return 'That photo is too large. Try a smaller one.';
+        case 415:
+          return "That kind of file isn't supported. Pick a regular photo.";
+        case 400:
+          return error.fieldErrors['avatar'] ??
+              "The server couldn't accept that photo.";
+      }
+    }
+    return "Couldn't update your photo. Please try again.";
   }
 
   Future<void> _onDeleteAccount(

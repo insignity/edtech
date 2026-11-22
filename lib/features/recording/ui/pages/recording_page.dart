@@ -16,22 +16,48 @@ class RecordingPage extends StatelessWidget implements AutoRouteWrapper {
   final String lessonId;
   final String lessonTitle;
 
+  /// The lesson that follows this one in its course, when the learner came
+  /// from the course — carried through so the results can lead on to it.
+  final String? nextLessonId;
+
   const RecordingPage({
     super.key,
     @PathParam('lessonId') required this.lessonId,
     this.lessonTitle = 'Retelling',
+    this.nextLessonId,
   });
 
   @override
-  Widget wrappedRoute(BuildContext context) => BlocProvider(
-    create: (_) => sl<RecordingBloc>()..add(RecordingRequested()),
-    child: this,
-  );
+  Widget wrappedRoute(BuildContext context) =>
+      BlocProvider(create: (_) => sl<RecordingBloc>(), child: this);
+
+  /// Leaving while a take is being made, listened to, or waiting for a retry
+  /// throws it away — worth one question. Once it has been sent, closing is
+  /// free: the backend carries on grading without the screen.
+  static bool _holdsUnsentTake(RecordingState state) =>
+      state is RecordingInProgress ||
+      state is RecordingReview ||
+      state is RecordingFailed;
 
   @override
   Widget build(BuildContext context) {
+    return BlocSelector<RecordingBloc, RecordingState, bool>(
+      selector: _holdsUnsentTake,
+      builder: (context, holdsUnsentTake) => PopScope(
+        canPop: !holdsUnsentTake,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          final leave = await showLeaveRecordingDialog(context);
+          if (leave && context.mounted) context.router.pop();
+        },
+        child: _buildScaffold(context),
+      ),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -47,13 +73,15 @@ class RecordingPage extends StatelessWidget implements AutoRouteWrapper {
                         result: state.result,
                         lessonId: lessonId,
                         lessonTitle: lessonTitle,
+                        nextLessonId: nextLessonId,
                       ),
                     );
                   }
                 },
                 builder: (context, state) => switch (state) {
-                  RecordingIdle() => const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
+                  RecordingReady() => const _Ready(),
+                  RecordingIdle() => Center(
+                    child: CircularProgressIndicator(color: context.palette.primary),
                   ),
                   RecordingPermissionDenied() => const _PermissionDenied(),
                   RecordingInProgress() => _Capture(state: state),
@@ -77,6 +105,32 @@ class RecordingPage extends StatelessWidget implements AutoRouteWrapper {
   }
 }
 
+/// Asks whether to drop an unsent recording. True means leave.
+Future<bool> showLeaveRecordingDialog(BuildContext context) async {
+  final leave = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Leave without sending?'),
+      content: const Text(
+        "Your recording hasn't been sent for analysis. If you leave now, it "
+        'will be lost.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Stay'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          style: TextButton.styleFrom(foregroundColor: context.palette.errorText),
+          child: const Text('Leave'),
+        ),
+      ],
+    ),
+  );
+  return leave ?? false;
+}
+
 class _Header extends StatelessWidget {
   final String title;
 
@@ -86,15 +140,15 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.grayLight)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.palette.grayLight)),
       ),
       child: Row(
         children: [
           IconButton(
             onPressed: () => context.router.maybePop(),
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-            color: AppColors.darkText,
+            color: context.palette.darkText,
           ),
           Expanded(
             child: Text(
@@ -103,6 +157,83 @@ class _Header extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the learner sees before anything is recorded: what to do, and a button
+/// that starts the microphone only when they press it.
+class _Ready extends StatelessWidget {
+  const _Ready();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+      children: [
+        Center(
+          child: Container(
+            width: 88,
+            height: 88,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: context.palette.primaryLight,
+            ),
+            child: Icon(
+              Icons.mic_rounded,
+              size: 40,
+              color: context.palette.primary,
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Retell the lesson',
+          textAlign: TextAlign.center,
+          style: context.text.headlineMedium,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Say what you remember in your own words. Aim for 1 minute — the '
+          'recording ends at ${_formatDuration(RecordingBloc.maxDuration)}.',
+          textAlign: TextAlign.center,
+          style: context.text.bodyMedium,
+        ),
+        const SizedBox(height: 28),
+        const _Tip(
+          icon: Icons.menu_book_outlined,
+          text: "Don't read it out — retell it as you would to a friend.",
+        ),
+        const SizedBox(height: 24),
+        ElevatedButton.icon(
+          onPressed: () =>
+              context.read<RecordingBloc>().add(RecordingRequested()),
+          icon: const Icon(Icons.mic_rounded),
+          label: const Text('Start recording'),
+        ),
+      ],
+    );
+  }
+}
+
+class _Tip extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _Tip({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: context.palette.primary),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: context.text.bodyMedium)),
         ],
       ),
     );
@@ -165,10 +296,10 @@ class _StopButton extends StatelessWidget {
           height: 64,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.white,
+            color: context.palette.surface,
             boxShadow: [
               BoxShadow(
-                color: AppColors.darkText.withValues(alpha: 0.15),
+                color: context.palette.darkText.withValues(alpha: 0.15),
                 blurRadius: 4,
                 offset: const Offset(0, 1),
               ),
@@ -212,7 +343,7 @@ class _Review extends StatelessWidget {
               children: [
                 WaveformBars(
                   levels: state.levels,
-                  color: AppColors.primarySoft,
+                  color: context.palette.primarySoft,
                 ),
                 const SizedBox(height: 20),
                 _PlayButton(
@@ -227,8 +358,8 @@ class _Review extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: state.progress,
                       minHeight: 4,
-                      backgroundColor: AppColors.primaryLight,
-                      color: AppColors.primary,
+                      backgroundColor: context.palette.primaryLight,
+                      color: context.palette.primary,
                     ),
                   ),
                 ),
@@ -274,14 +405,14 @@ class _PlayButton extends StatelessWidget {
         child: Container(
           width: 64,
           height: 64,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.primaryLight,
+            color: context.palette.primaryLight,
           ),
           child: Icon(
             isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
             size: 30,
-            color: AppColors.primary,
+            color: context.palette.primary,
           ),
         ),
       ),
@@ -310,8 +441,8 @@ class _Analyzing extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: state.progress,
                 minHeight: 6,
-                backgroundColor: AppColors.primaryLight,
-                color: AppColors.primary,
+                backgroundColor: context.palette.primaryLight,
+                color: context.palette.primary,
               ),
             ),
           ),
@@ -322,7 +453,8 @@ class _Analyzing extends StatelessWidget {
           ),
           const SizedBox(height: 26),
           Text(
-            'You can close this — the result will appear in History.',
+            "In a few seconds we'll show your result. It will also be saved in "
+            'History.',
             textAlign: TextAlign.center,
             style: context.text.labelMedium,
           ),
@@ -353,14 +485,14 @@ class _Failed extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.errorLight,
+              color: context.palette.errorLight,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.error_outline_rounded,
               size: 30,
-              color: AppColors.error,
+              color: context.palette.errorText,
             ),
           ),
           const SizedBox(height: 18),
@@ -376,7 +508,8 @@ class _Failed extends StatelessWidget {
               // The backend hands back a message meant for the learner; fall
               // back to reassurance when the failure was on our side.
               state.message ??
-                  'Your recording was saved — you can retry anytime.',
+                  'Something went wrong on our side. Your recording is still '
+                      'here — try sending it again.',
               textAlign: TextAlign.center,
               style: context.text.bodyMedium,
             ),
@@ -396,7 +529,7 @@ class _Failed extends StatelessWidget {
                 const SizedBox(height: 10),
                 OutlinedButton(
                   onPressed: () => context.router.maybePop(),
-                  child: const Text('Come back later'),
+                  child: const Text('Close'),
                 ),
               ],
             ),
@@ -420,14 +553,14 @@ class _PermissionDenied extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.primaryLight,
+              color: context.palette.primaryLight,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.mic_off_rounded,
               size: 30,
-              color: AppColors.primary,
+              color: context.palette.primary,
             ),
           ),
           const SizedBox(height: 18),

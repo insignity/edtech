@@ -3,6 +3,11 @@ part of 'recording_bloc.dart';
 @immutable
 sealed class RecordingState {}
 
+/// Where the screen opens: nothing is recording and the microphone has not
+/// been touched. The learner starts when they are ready to speak.
+final class RecordingReady extends RecordingState {}
+
+/// Between takes — the microphone is being (re)started.
 final class RecordingIdle extends RecordingState {}
 
 /// The microphone was refused, so there is nothing to offer but an explanation.

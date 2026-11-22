@@ -4,14 +4,21 @@ import 'package:flutter/material.dart';
 
 /// The one place a score band turns into a colour, so the results screen and
 /// the history list can never drift apart.
-Color bandColor(ScoreBand band) => switch (band) {
-  ScoreBand.strong => AppColors.success,
-  ScoreBand.fair => AppColors.warning,
-  ScoreBand.weak => AppColors.error,
-};
+Color bandColor(BuildContext context, ScoreBand band) {
+  final palette = context.palette;
+  return switch (band) {
+    ScoreBand.strong => palette.successText,
+    ScoreBand.fair => palette.warningText,
+    ScoreBand.weak => palette.errorText,
+  };
+}
 
-Color bandBackground(ScoreBand band) => switch (band) {
-  ScoreBand.strong => AppColors.successLight,
-  ScoreBand.fair => AppColors.warningLight,
-  ScoreBand.weak => AppColors.errorLight,
-};
+/// The tint behind a band's badge, which differs between light and dark.
+Color bandBackground(BuildContext context, ScoreBand band) {
+  final palette = context.palette;
+  return switch (band) {
+    ScoreBand.strong => palette.successLight,
+    ScoreBand.fair => palette.warningLight,
+    ScoreBand.weak => palette.errorLight,
+  };
+}

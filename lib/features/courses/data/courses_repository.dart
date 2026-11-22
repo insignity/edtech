@@ -17,6 +17,10 @@ abstract class CoursesRepository {
 
   Future<void> completeLesson(String lessonId);
 
+  /// A lesson whose retelling has been reviewed counts as done. Does nothing
+  /// when it is already marked, so a second attempt costs no request.
+  Future<void> completeLessonIfNeeded(String lessonId);
+
   LessonNavigation getLessonNavigation(String currentLessonId);
 
   /// Always hits the network — the URL it returns is short-lived and must
@@ -54,6 +58,19 @@ class CoursesRepositoryImpl implements CoursesRepository {
   Future<void> completeLesson(String lessonId) async {
     await api.completeLesson(lessonId);
     lessonsStore.markCompleted(lessonId);
+  }
+
+  @override
+  Future<void> completeLessonIfNeeded(String lessonId) async {
+    try {
+      if (lessonsStore.getLessonNavigation(lessonId).current.isCompleted) {
+        return;
+      }
+    } catch (_) {
+      // Not in the store: the retelling was opened from History, with no course
+      // loaded. Marking it is still right.
+    }
+    await completeLesson(lessonId);
   }
 
   @override

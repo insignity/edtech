@@ -61,16 +61,40 @@ void main() {
     when(() => player.play()).thenAnswer((_) async {});
     when(() => player.pause()).thenAnswer((_) async {});
     when(() => player.seek(any())).thenAnswer((_) async {});
-    when(() => player.position).thenAnswer((_) => const Stream<Duration>.empty());
-    when(() => player.completions).thenAnswer((_) => const Stream<void>.empty());
+    when(
+      () => player.position,
+    ).thenAnswer((_) => const Stream<Duration>.empty());
+    when(
+      () => player.completions,
+    ).thenAnswer((_) => const Stream<void>.empty());
     when(() => player.dispose()).thenAnswer((_) async {});
   });
 
-  RecordingBloc build() => RecordingBloc(
-    recorder: recorder,
-    player: player,
-    repository: repository,
-  );
+  RecordingBloc build() =>
+      RecordingBloc(recorder: recorder, player: player, repository: repository);
+
+  group('start', () {
+    test('opens on the start screen and leaves the microphone alone', () {
+      final bloc = build();
+      addTearDown(bloc.close);
+
+      expect(bloc.state, isA<RecordingReady>());
+      verifyNever(() => recorder.hasPermission());
+      verifyNever(() => recorder.start());
+    });
+
+    blocTest<RecordingBloc, RecordingState>(
+      'a double tap starts only one capture',
+      build: build,
+      act: (bloc) {
+        bloc
+          ..add(RecordingRequested())
+          ..add(RecordingRequested());
+      },
+      expect: () => [isA<RecordingInProgress>()],
+      verify: (_) => verify(() => recorder.start()).called(1),
+    );
+  });
 
   group('permission', () {
     blocTest<RecordingBloc, RecordingState>(
@@ -116,7 +140,7 @@ void main() {
     );
 
     blocTest<RecordingBloc, RecordingState>(
-      'falls back to idle when the recorder yields no file',
+      'goes back to the start screen when the recorder yields no file',
       build: () {
         when(() => recorder.stop()).thenAnswer((_) async => null);
         return build();
@@ -127,7 +151,7 @@ void main() {
         bloc.add(RecordingStopRequested());
       },
       skip: 1,
-      expect: () => [isA<RecordingIdle>()],
+      expect: () => [isA<RecordingReady>()],
     );
 
     // The level window is what the 28-bar waveform renders.
@@ -204,6 +228,42 @@ void main() {
     );
   });
 
+  group('closing the screen', () {
+    Future<void> recordAndStop(RecordingBloc bloc) async {
+      bloc.add(RecordingRequested());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(RecordingStopRequested());
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('deletes a take that was never sent', () async {
+      final bloc = build();
+      await recordAndStop(bloc);
+      expect(bloc.state, isA<RecordingReview>());
+
+      await bloc.close();
+
+      verify(() => recorder.deleteFile(path)).called(1);
+    });
+
+    test('keeps the file while it is still being analysed', () async {
+      when(
+        () => repository.analyze(
+          lessonId: any(named: 'lessonId'),
+          filePath: any(named: 'filePath'),
+        ),
+      ).thenAnswer((_) => StreamController<AnalysisUpdate>().stream);
+      final bloc = build();
+      await recordAndStop(bloc);
+      bloc.add(RecordingSubmitted('lesson-1'));
+      await Future<void>.delayed(Duration.zero);
+
+      await bloc.close();
+
+      verifyNever(() => recorder.deleteFile(any()));
+    });
+  });
+
   group('analysis', () {
     Future<void> recordThenSubmit(RecordingBloc bloc) async {
       bloc.add(RecordingRequested());
@@ -227,7 +287,11 @@ void main() {
       act: recordThenSubmit,
       skip: 2,
       expect: () => [
-        isA<RecordingAnalyzing>().having((s) => s.completed, 'completed', isEmpty),
+        isA<RecordingAnalyzing>().having(
+          (s) => s.completed,
+          'completed',
+          isEmpty,
+        ),
         isA<RecordingAnalyzing>().having((s) => s.progress, 'progress', 0.25),
         isA<RecordingAnalyzing>().having((s) => s.progress, 'progress', 0.5),
         isA<RecordingAnalyzing>().having((s) => s.progress, 'progress', 0.75),
@@ -259,24 +323,29 @@ void main() {
       expect: () => [isA<RecordingFailed>()],
     );
 
-    blocTest<RecordingBloc, RecordingState>(
-      'keeps the file when analysis errors out',
-      build: () {
-        when(
-          () => repository.analyze(
-            lessonId: any(named: 'lessonId'),
-            filePath: any(named: 'filePath'),
-          ),
-        ).thenAnswer((_) => Stream.error(Exception('offline')));
-        return build();
-      },
-      act: recordThenSubmit,
-      skip: 3,
-      expect: () => [
-        isA<RecordingFailed>().having((s) => s.path, 'path', path),
-      ],
-      verify: (_) => verifyNever(() => recorder.deleteFile(any())),
-    );
+    test('keeps the file for a retry while the failure is on screen', () async {
+      when(
+        () => repository.analyze(
+          lessonId: any(named: 'lessonId'),
+          filePath: any(named: 'filePath'),
+        ),
+      ).thenAnswer((_) => Stream.error(Exception('offline')));
+      final bloc = build();
+
+      bloc.add(RecordingRequested());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(RecordingStopRequested());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(RecordingSubmitted('lesson-1'));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(bloc.state, isA<RecordingFailed>());
+      verifyNever(() => recorder.deleteFile(any()));
+
+      // Gone from the screen, the take has nowhere to be retried from.
+      await bloc.close();
+      verify(() => recorder.deleteFile(path)).called(1);
+    });
 
     // A stream that ends early is a failure, not a pass.
     blocTest<RecordingBloc, RecordingState>(
@@ -323,5 +392,80 @@ void main() {
       },
       verify: (bloc) => expect(bloc.state, isA<RecordingAnalyzed>()),
     );
+  });
+
+  group('a reviewed retelling counts the lesson as done', () {
+    final reviewed = <String>[];
+
+    RecordingBloc buildWith({
+      Future<void> Function(String)? onReviewed,
+      Stream<AnalysisUpdate>? run,
+    }) {
+      reviewed.clear();
+      when(
+        () => repository.analyze(
+          lessonId: any(named: 'lessonId'),
+          filePath: any(named: 'filePath'),
+        ),
+      ).thenAnswer((_) => run ?? Stream.fromIterable(_fullRun));
+      return RecordingBloc(
+        recorder: recorder,
+        player: player,
+        repository: repository,
+        onReviewed:
+            onReviewed ??
+            (id) async {
+              reviewed.add(id);
+            },
+      );
+    }
+
+    Future<void> submit(RecordingBloc bloc) async {
+      bloc.add(RecordingRequested());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(RecordingStopRequested());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(RecordingSubmitted('lesson-9'));
+    }
+
+    test('tells which lesson, before the result is shown', () async {
+      RecordingBloc? bloc;
+      var resultShownFirst = false;
+      bloc = buildWith(
+        onReviewed: (id) async {
+          resultShownFirst = bloc!.state is RecordingAnalyzed;
+          reviewed.add(id);
+        },
+      );
+      addTearDown(bloc.close);
+
+      await submit(bloc);
+      await bloc.stream.firstWhere((s) => s is RecordingAnalyzed);
+
+      expect(reviewed, ['lesson-9']);
+      expect(resultShownFirst, isFalse);
+    });
+
+    test('a failure there never costs the learner their result', () async {
+      final bloc = buildWith(
+        onReviewed: (_) async => throw Exception('offline'),
+      );
+      addTearDown(bloc.close);
+
+      await submit(bloc);
+      await bloc.stream.firstWhere((s) => s is RecordingAnalyzed);
+
+      expect(bloc.state, isA<RecordingAnalyzed>());
+    });
+
+    test('a failed analysis does not count the lesson', () async {
+      final bloc = buildWith(run: Stream.error(Exception('offline')));
+      addTearDown(bloc.close);
+
+      await submit(bloc);
+      await bloc.stream.firstWhere((s) => s is RecordingFailed);
+
+      expect(reviewed, isEmpty);
+    });
   });
 }
