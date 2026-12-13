@@ -1,69 +1,88 @@
 part of 'app_themes.dart';
 
 abstract class AppFonts {
-  static const String manrope = 'Manrope';
+  /// Bundled in assets/fonts. Fjord One has one weight, 400, for body text and
+  /// headlines alike.
+  static const String family = 'Fjord One';
+
+  static TextStyle text({
+    Color? color,
+    double? fontSize,
+    FontWeight? fontWeight,
+    double? height,
+    double? letterSpacing,
+  }) => TextStyle(
+    fontFamily: family,
+    color: color,
+    fontSize: fontSize,
+    // One weight only: asking for bold would make Flutter fake it by smearing
+    // the glyphs, so emphasis comes from size and colour instead.
+    fontWeight: FontWeight.w400,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
 }
 
 class AppTextTheme {
-  // Manrope, three weights only: 400 / 500 / 700.
+  // Fjord One, a single weight (400).
   static TextTheme get mobile => of(AppPalette.light);
 
   static TextTheme of(AppPalette p) => TextTheme(
-    displaySmall: GoogleFonts.manrope(
+    displaySmall: AppFonts.text(
       fontWeight: FontWeight.w700,
       fontSize: 38,
       height: 1.1,
       color: p.darkText,
     ),
-    headlineMedium: GoogleFonts.manrope(
+    headlineMedium: AppFonts.text(
       fontWeight: FontWeight.w700,
       fontSize: 26,
       height: 1.25,
       color: p.darkText,
     ),
-    headlineSmall: GoogleFonts.manrope(
+    headlineSmall: AppFonts.text(
       fontWeight: FontWeight.w700,
       fontSize: 22,
       height: 1.3,
       color: p.darkText,
     ),
-    titleLarge: GoogleFonts.manrope(
+    titleLarge: AppFonts.text(
       fontWeight: FontWeight.w700,
       fontSize: 17,
       height: 1.4,
       color: p.darkText,
     ),
-    titleMedium: GoogleFonts.manrope(
+    titleMedium: AppFonts.text(
       fontWeight: FontWeight.w500,
       fontSize: 15,
       height: 1.4,
       color: p.darkText,
     ),
-    bodyLarge: GoogleFonts.manrope(
+    bodyLarge: AppFonts.text(
       fontWeight: FontWeight.w400,
       fontSize: 15,
       height: 1.55,
       color: p.gray,
     ),
-    bodyMedium: GoogleFonts.manrope(
+    bodyMedium: AppFonts.text(
       fontWeight: FontWeight.w400,
       fontSize: 14,
       height: 1.5,
       color: p.gray,
     ),
-    labelLarge: GoogleFonts.manrope(
+    labelLarge: AppFonts.text(
       fontWeight: FontWeight.w500,
       fontSize: 15,
       height: 1.4,
     ),
-    labelMedium: GoogleFonts.manrope(
+    labelMedium: AppFonts.text(
       fontWeight: FontWeight.w500,
       fontSize: 13,
       height: 1.4,
       color: p.gray,
     ),
     // Pill badges and uppercase section labels.
-    labelSmall: GoogleFonts.manrope(
+    labelSmall: AppFonts.text(
       fontWeight: FontWeight.w700,
       fontSize: 11,
       height: 1.3,

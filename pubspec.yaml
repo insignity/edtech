@@ -42,7 +42,6 @@ dependencies:
   flutter_secure_storage: ^10.0.0
   video_player: ^2.11.1
   url_launcher: ^6.3.2
-  google_fonts: ^6.2.1
   record: ^6.2.1
   just_audio: ^0.10.6
   path_provider: ^2.1.6
@@ -93,6 +92,14 @@ flutter:
 
   # For details regarding adding assets from package dependencies, see
   # https://flutter.dev/to/asset-from-package
+
+  # Fjord One, bundled so text never waits on (or fails without) a download.
+  # It ships a single weight (400), so the theme never asks for bold.
+  fonts:
+    - family: Fjord One
+      fonts:
+        - asset: assets/fonts/FjordOne-Regular.ttf
+          weight: 400
 
   # To add custom fonts to your application, add a fonts section here,
   # in this "flutter" section. Each entry in this list should have a

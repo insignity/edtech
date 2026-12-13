@@ -5,10 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../helpers/themes.dart';
 
 void main() {
-  final themes = buildAppThemes();
+  final themes = (light: AppThemes.light, dark: AppThemes.dark);
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 

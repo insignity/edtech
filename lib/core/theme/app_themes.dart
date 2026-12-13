@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 part 'app_colors.dart';
 part 'app_input_decoration.dart';
@@ -16,6 +15,7 @@ abstract class AppThemes {
   static ThemeData _build(Brightness brightness, AppPalette p) {
     return ThemeData(
       useMaterial3: true,
+      fontFamily: AppFonts.family,
       brightness: brightness,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
@@ -39,7 +39,7 @@ abstract class AppThemes {
         shadowColor: p.border,
         centerTitle: true,
         iconTheme: IconThemeData(color: p.darkText),
-        titleTextStyle: GoogleFonts.manrope(
+        titleTextStyle: AppFonts.text(
           fontWeight: FontWeight.w700,
           fontSize: 17,
           color: p.darkText,
@@ -50,11 +50,11 @@ abstract class AppThemes {
         backgroundColor: p.surface,
         selectedItemColor: p.primary,
         unselectedItemColor: p.grayMuted,
-        selectedLabelStyle: GoogleFonts.manrope(
+        selectedLabelStyle: AppFonts.text(
           fontSize: 11,
           fontWeight: FontWeight.w700,
         ),
-        unselectedLabelStyle: GoogleFonts.manrope(
+        unselectedLabelStyle: AppFonts.text(
           fontSize: 11,
           fontWeight: FontWeight.w500,
         ),
@@ -77,7 +77,7 @@ abstract class AppThemes {
       ),
 
       snackBarTheme: SnackBarThemeData(
-        contentTextStyle: GoogleFonts.manrope(
+        contentTextStyle: AppFonts.text(
           fontSize: 14,
           color: AppColors.onPrimary,
         ),
@@ -87,7 +87,7 @@ abstract class AppThemes {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ButtonStyle(
           textStyle: WidgetStatePropertyAll(
-            GoogleFonts.manrope(fontWeight: FontWeight.w500, fontSize: 15),
+            AppFonts.text(fontWeight: FontWeight.w500, fontSize: 15),
           ),
           padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(vertical: 15, horizontal: 22),
@@ -110,7 +110,7 @@ abstract class AppThemes {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
           textStyle: WidgetStatePropertyAll(
-            GoogleFonts.manrope(fontWeight: FontWeight.w500, fontSize: 15),
+            AppFonts.text(fontWeight: FontWeight.w500, fontSize: 15),
           ),
           backgroundColor: WidgetStatePropertyAll(p.surface),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
@@ -128,7 +128,7 @@ abstract class AppThemes {
       textButtonTheme: TextButtonThemeData(
         style: ButtonStyle(
           textStyle: WidgetStatePropertyAll(
-            GoogleFonts.manrope(fontWeight: FontWeight.w500, fontSize: 15),
+            AppFonts.text(fontWeight: FontWeight.w500, fontSize: 15),
           ),
           foregroundColor: WidgetStatePropertyAll(p.primary),
           padding: const WidgetStatePropertyAll(

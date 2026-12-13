@@ -8,9 +8,9 @@ class AppInputDecorationTheme {
   static InputDecorationTheme of(AppPalette p) => InputDecorationTheme(
     filled: true,
     fillColor: p.grayLight,
-    labelStyle: GoogleFonts.manrope(color: p.gray, fontSize: 14),
-    hintStyle: GoogleFonts.manrope(color: p.grayMuted, fontSize: 15),
-    floatingLabelStyle: GoogleFonts.manrope(
+    labelStyle: AppFonts.text(color: p.gray, fontSize: 14),
+    hintStyle: AppFonts.text(color: p.grayMuted, fontSize: 15),
+    floatingLabelStyle: AppFonts.text(
       color: p.primary,
       fontSize: 12,
       fontWeight: FontWeight.w500,

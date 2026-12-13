@@ -4,7 +4,6 @@ import 'package:edtech/core/theme/app_themes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../helpers/themes.dart';
 
 /// WCAG contrast ratio between two opaque colours.
 double contrast(Color a, Color b) {
@@ -24,7 +23,7 @@ double contrast(Color a, Color b) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final themes = buildAppThemes();
+  final themes = (light: AppThemes.light, dark: AppThemes.dark);
 
   final palettes = {'light': AppPalette.light, 'dark': AppPalette.dark};
 
