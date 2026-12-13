@@ -14,18 +14,18 @@ RetellingResult resultWith({int score = 80, int delta = 0}) => RetellingResult(
 
 void main() {
   group('band', () {
-    test('90 and above reads as strong', () {
+    test('80 and above reads as strong', () {
       expect(resultWith(score: 100).band, ScoreBand.strong);
-      expect(resultWith(score: 90).band, ScoreBand.strong);
+      expect(resultWith(score: 80).band, ScoreBand.strong);
     });
 
-    test('70 to 89 reads as fair', () {
-      expect(resultWith(score: 89).band, ScoreBand.fair);
-      expect(resultWith(score: 70).band, ScoreBand.fair);
+    test('50 to 79 reads as fair', () {
+      expect(resultWith(score: 79).band, ScoreBand.fair);
+      expect(resultWith(score: 50).band, ScoreBand.fair);
     });
 
-    test('below 70 reads as weak', () {
-      expect(resultWith(score: 69).band, ScoreBand.weak);
+    test('below 50 reads as weak', () {
+      expect(resultWith(score: 49).band, ScoreBand.weak);
       expect(resultWith(score: 0).band, ScoreBand.weak);
     });
   });
@@ -66,7 +66,7 @@ void main() {
 
     test('survives a payload missing the optional parts', () {
       final result = RetellingResult.fromJson(const {
-        'score': 64,
+        'score': 44,
         'fluency': 60,
         'grammar': 66,
         'vocabulary': 65,

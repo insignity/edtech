@@ -44,5 +44,8 @@ class RecordingAnalysisFailed extends RecordingEvent {
   /// Safe, user-facing text from the backend, when it gave one.
   final String? message;
 
-  RecordingAnalysisFailed([this.message]);
+  /// The backend's error code, when it gave one.
+  final String? code;
+
+  RecordingAnalysisFailed([this.message, this.code]);
 }

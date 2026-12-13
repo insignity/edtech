@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
 
+/// One look for every tour: a plain dim, a crisp outline, no animation.
+abstract class TourStyle {
+  static const shadow = Colors.black;
+  static const opacity = 0.75;
+  static const transition = Duration.zero;
+  static const outline = BorderSide(color: Colors.white, width: 2);
+}
+
 /// The text block shown next to a highlighted element during a tour.
 class TourTip extends StatelessWidget {
   final String title;

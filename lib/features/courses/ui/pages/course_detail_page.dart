@@ -3,11 +3,16 @@ import 'package:edtech/core/router/app_router.dart';
 import 'package:edtech/core/theme/app_themes.dart';
 import 'package:edtech/shared/extensions/extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../data/continue_target.dart';
 import '../../data/lesson_access.dart';
 import '../bloc/course_details/course_details_bloc.dart';
 import '../widgets/course_progress_bar.dart';
+import '../widgets/course_thread.dart';
+import '../widgets/up_next_hero.dart';
+import '../../models/lesson_model.dart';
 
 @RoutePage()
 class CourseDetailsPage extends StatefulWidget {
@@ -36,7 +41,8 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.palette.background,
+      // Lavender throughout, so the cover runs straight into the page.
+      backgroundColor: context.palette.primaryLight,
       body: BlocBuilder<CourseDetailsBloc, CourseDetailsState>(
         builder: (context, state) {
           if (state is CourseDetailsLoading || state is CourseDetailsInitial) {
@@ -80,6 +86,17 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
           final loaded = state as CourseDetailsLoaded;
           final course = loaded.course;
           final lessons = loaded.lessons;
+          // The same lesson "Continue" on the home screen leads to.
+          final upNextId = lessonToContinue(course)?.lessonId;
+          final upNextIndex = lessons.indexWhere((l) => l.id == upNextId);
+          final upNext =
+              upNextIndex >= 0 && isLessonUnlocked(lessons, upNextIndex)
+              ? lessons[upNextIndex]
+              : null;
+          final heroHeight = (MediaQuery.sizeOf(context).height * 0.56).clamp(
+            360.0,
+            540.0,
+          );
 
           return RefreshIndicator(
             color: context.palette.primary,
@@ -87,39 +104,39 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                // App bar with image
+                // The next lesson as a story cover; it folds into a lavender bar.
                 SliverAppBar(
-                  expandedHeight: 240,
+                  expandedHeight: heroHeight,
                   pinned: true,
-                  backgroundColor: context.palette.surface,
+                  backgroundColor: context.palette.primaryLight,
+                  surfaceTintColor: Colors.transparent,
+                  systemOverlayStyle:
+                      Theme.of(context).brightness == Brightness.dark
+                      ? SystemUiOverlayStyle.light
+                      : SystemUiOverlayStyle.dark,
                   leading: GestureDetector(
                     onTap: () => context.router.pop(),
                     child: Container(
                       margin: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: context.palette.surface,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 8,
-                          ),
-                        ],
+                        color: context.palette.surface.withValues(alpha: 0.9),
+                        shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.arrow_back_rounded,
-                        color: context.palette.darkText,
+                        color: threadInk(context),
                       ),
                     ),
                   ),
                   flexibleSpace: FlexibleSpaceBar(
-                    background: course.previewUrl != null
-                        ? Image.network(
-                            course.previewUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _imageFallback(),
-                          )
-                        : _imageFallback(),
+                    background: UpNextHero(
+                      course: course,
+                      lesson: upNext,
+                      number: upNext == null ? null : upNextIndex + 1,
+                      onOpen: upNext == null
+                          ? null
+                          : () => _openLesson(upNext.id),
+                    ),
                   ),
                 ),
 
@@ -131,7 +148,12 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(course.name, style: context.text.headlineSmall),
+                          Text(
+                            course.name,
+                            style:
+                                context.text.headlineSmall! +
+                                threadInk(context),
+                          ),
                           const SizedBox(height: 16),
 
                           if (course.progressPercent != null) ...[
@@ -156,35 +178,44 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                   ),
                 ),
 
-                // Lesson tiles
-                if (lessons.isNotEmpty)
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final lesson = lessons[index];
-                      final isLast = index == lessons.length - 1;
-                      return Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          24,
-                          0,
-                          24,
-                          isLast ? 80 : 8,
-                        ),
-                        child: _LessonTile(
+                // The lessons on the thread, its filled node on the one
+                // "Continue" opens.
+                if (lessons.isNotEmpty) ...[
+                  const SliverPadding(
+                    padding: EdgeInsets.fromLTRB(24, 16, 24, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: ThreadLoop(edgeOffset: 24),
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      24,
+                      0,
+                      24,
+                      48 + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    sliver: SliverList.builder(
+                      itemCount: lessons.length,
+                      itemBuilder: (context, index) {
+                        final lesson = lessons[index];
+                        final locked = !isLessonUnlocked(lessons, index);
+                        return _LessonStop(
                           number: index + 1,
                           lesson: lesson,
-                          locked: !isLessonUnlocked(lessons, index),
-                          onTap: () async {
-                            await context.router.push(
-                              LessonRoute(lessonId: lesson.id),
-                            );
-                            // Progress may have moved while in the lesson.
-                            if (mounted)
-                              bloc.add(CourseDetailsFetch(widget.id));
-                          },
-                        ),
-                      );
-                    }, childCount: lessons.length),
+                          stop: locked
+                              ? ThreadStop.locked
+                              : lesson.id == upNext?.id
+                              ? ThreadStop.current
+                              : lesson.isCompleted
+                              ? ThreadStop.done
+                              : ThreadStop.upcoming,
+                          isLast: index == lessons.length - 1,
+                          onTap: () => _openLesson(lesson.id),
+                        );
+                      },
+                    ),
                   ),
+                ],
               ],
             ),
           );
@@ -193,34 +224,33 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
     );
   }
 
-  Widget _imageFallback() {
-    return Container(
-      color: context.palette.primaryLight,
-      child: Center(
-        child: Icon(Icons.school_rounded, size: 64, color: context.palette.primary),
-      ),
-    );
+  Future<void> _openLesson(String lessonId) async {
+    await context.router.push(LessonRoute(lessonId: lessonId));
+    // Progress may have moved while in the lesson.
+    if (mounted) bloc.add(CourseDetailsFetch(widget.id));
   }
 }
 
-class _LessonTile extends StatelessWidget {
+/// One lesson on the thread: its number and state under its name.
+class _LessonStop extends StatelessWidget {
   final int number;
-  final dynamic lesson;
+  final LessonModel lesson;
+  final ThreadStop stop;
+  final bool isLast;
   final VoidCallback onTap;
 
-  /// The lesson before it is not done yet.
-  final bool locked;
-
-  const _LessonTile({
+  const _LessonStop({
     required this.number,
     required this.lesson,
+    required this.stop,
+    required this.isLast,
     required this.onTap,
-    required this.locked,
   });
 
+  bool get _locked => stop == ThreadStop.locked;
+
   void _explainLock(BuildContext context) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
+    ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
@@ -237,97 +267,92 @@ class _LessonTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final current = stop == ThreadStop.current;
+
+    final (
+      String status,
+      Color statusColor,
+      IconData? statusIcon,
+    ) = switch (stop) {
+      ThreadStop.locked => (
+        'Finish the previous lesson to unlock',
+        palette.grayMuted,
+        Icons.lock_rounded,
+      ),
+      ThreadStop.current => ('Up next', palette.primary, null),
+      ThreadStop.done => (
+        'Completed',
+        palette.successText,
+        Icons.check_circle_rounded,
+      ),
+      ThreadStop.upcoming => ('Not started', palette.gray, null),
+    };
 
     return Semantics(
       button: true,
-      enabled: !locked,
-      hint: locked ? 'Locked. Finish the previous lesson first.' : null,
-      child: InkWell(
-        onTap: locked ? () => _explainLock(context) : onTap,
-        borderRadius: BorderRadius.circular(12),
+      enabled: !_locked,
+      hint: _locked ? 'Locked. Finish the previous lesson first.' : null,
+      child: ThreadRow(
+        stop: stop,
+        isLast: isLast,
+        nodeY: 13,
+        gap: 24,
+        onTap: _locked ? () => _explainLock(context) : onTap,
+        trailing: _locked
+            ? null
+            : Icon(
+                current
+                    ? Icons.play_circle_filled_rounded
+                    : Icons.play_circle_outline_rounded,
+                color: palette.primary,
+                size: 28,
+              ),
         child: Opacity(
           // Dimmed, not hidden: the learner should see what is coming.
-          opacity: locked ? 0.55 : 1,
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: palette.border),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: palette.primaryLight,
-                    borderRadius: BorderRadius.circular(8),
+          opacity: _locked ? 0.55 : 1,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                lesson.name,
+                style:
+                    context.text.titleMedium!.copyWith(
+                      fontWeight: current ? FontWeight.w800 : FontWeight.w600,
+                    ) +
+                    threadInk(context),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Text(
+                    'Lesson $number · ',
+                    style: context.text.labelSmall! + palette.gray,
                   ),
-                  child: Center(
-                    child: locked
-                        ? Icon(
-                            Icons.lock_rounded,
-                            key: const Key('lesson_lock'),
-                            size: 18,
-                            color: palette.primary,
-                          )
-                        : Text(
-                            '$number',
-                            style: context.text.labelLarge!.copyWith(
-                              color: palette.primary,
-                            ),
-                          ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        lesson.name as String,
-                        style: context.text.bodyLarge,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                  if (statusIcon != null) ...[
+                    Icon(
+                      statusIcon,
+                      key: _locked ? const Key('lesson_lock') : null,
+                      size: 13,
+                      color: statusColor,
+                    ),
+                    const SizedBox(width: 3),
+                  ],
+                  Flexible(
+                    child: Text(
+                      status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.labelSmall!.copyWith(
+                        color: statusColor,
+                        fontWeight: current ? FontWeight.w700 : null,
                       ),
-                      if (locked) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          'Finish the previous lesson to unlock',
-                          style: context.text.labelSmall,
-                        ),
-                      ] else if (lesson.isCompleted as bool) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.check_circle_rounded,
-                              size: 14,
-                              color: palette.successText,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Completed',
-                              style: context.text.labelSmall!.copyWith(
-                                color: palette.successText,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
-                ),
-                Icon(
-                  locked
-                      ? Icons.lock_outline_rounded
-                      : Icons.play_circle_outline_rounded,
-                  color: locked ? palette.grayMuted : palette.primary,
-                  size: 28,
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

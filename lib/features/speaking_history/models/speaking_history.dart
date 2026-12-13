@@ -19,17 +19,26 @@ class SpeakingHistoryLesson {
     required this.attempts,
   });
 
-  factory SpeakingHistoryLesson.fromJson(Json json) => SpeakingHistoryLesson(
-    id: json['id'] as String,
-    title: json['title'] as String? ?? '',
-    level: json['level'] as String?,
-    latestAttemptAt: DateTime.tryParse(
-      json['latest_attempt_at'] as String? ?? '',
-    ),
-    attempts: (json['attempts'] as List<dynamic>? ?? [])
+  /// Failed attempts are left out: a recording the server could not process —
+  /// a muted microphone, say — is not part of the learner's progress.
+  factory SpeakingHistoryLesson.fromJson(Json json) {
+    final attempts = (json['attempts'] as List<dynamic>? ?? [])
         .map((item) => SpeakingAttemptSummary.fromJson(item as Json))
-        .toList(),
-  );
+        .where((attempt) => attempt.status != SpeakingAttemptStatus.failed)
+        .toList();
+
+    return SpeakingHistoryLesson(
+      id: json['id'] as String,
+      title: json['title'] as String? ?? '',
+      level: json['level'] as String?,
+      // The backend's date may belong to a failed attempt that is now hidden;
+      // the newest one still shown is the honest answer.
+      latestAttemptAt:
+          (attempts.isEmpty ? null : attempts.first.createdAt) ??
+          DateTime.tryParse(json['latest_attempt_at'] as String? ?? ''),
+      attempts: attempts,
+    );
+  }
 
   @override
   String toString() =>
@@ -65,6 +74,12 @@ class SpeakingHistoryLesson {
   }
 }
 
+bool _onlyFailures(Json lesson) {
+  final attempts = lesson['attempts'] as List<dynamic>? ?? [];
+  return attempts.isNotEmpty &&
+      attempts.every((attempt) => (attempt as Json)['status'] == 'failed');
+}
+
 /// One page of [SpeakingHistoryLesson]s from `/me/speaking-history/`.
 class SpeakingHistoryModel {
   final int count;
@@ -83,9 +98,12 @@ class SpeakingHistoryModel {
     count: json['count'] as int? ?? 0,
     next: json['next'] as String?,
     previous: json['previous'] as String?,
-    lessons: (json['results'] as List<dynamic>? ?? [])
-        .map((item) => SpeakingHistoryLesson.fromJson(item as Json))
-        .toList(),
+    // A lesson whose every attempt failed has nothing left to show; one the
+    // backend sent with no attempts at all is kept as it came.
+    lessons: [
+      for (final item in json['results'] as List<dynamic>? ?? [])
+        if (!_onlyFailures(item as Json)) SpeakingHistoryLesson.fromJson(item),
+    ],
   );
 
   bool get hasMore => next != null;

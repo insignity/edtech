@@ -13,7 +13,7 @@ abstract class AppColors {
   static const Color accent = Color(0xFFA79FD1);
   static const Color accentLight = Color(0xFFD5D1EA);
 
-  // Score bands: success >= 90, warning 70-89, error < 70 and failures
+  // Score bands: success >= 80, warning 50-79, error < 50 and failures
   static const Color success = Color(0xFF3A7360);
   static const Color successLight = Color(0xFFE7F0EC);
   static const Color warning = Color(0xFF9A7430);

@@ -172,7 +172,14 @@ class _ProfileContent extends StatelessWidget {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      // The floating nav bar covers the bottom edge; keep the last button
+      // clear of it.
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         _Header(
           user: user,
@@ -230,7 +237,8 @@ class _ProfileContent extends StatelessWidget {
           ),
           child: const Text('Log out'),
         ),
-        const SizedBox(height: 8),
+        // Well apart from Log out: this one cannot be undone.
+        const SizedBox(height: 32),
         TextButton(
           onPressed: () => showDialog<void>(
             context: context,

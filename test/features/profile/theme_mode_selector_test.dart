@@ -28,7 +28,6 @@ void main() {
     final service = ThemeService();
     await tester.pumpWidget(app(service));
 
-    expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Light'), findsOneWidget);
     expect(find.text('Dark'), findsOneWidget);
     expect(find.text('System'), findsOneWidget);

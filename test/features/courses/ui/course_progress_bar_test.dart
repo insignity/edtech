@@ -1,38 +1,11 @@
+import 'package:edtech/core/theme/app_themes.dart';
 import 'package:edtech/features/courses/models/course_details_model.dart';
 import 'package:edtech/features/courses/models/course_model.dart';
 import 'package:edtech/features/courses/ui/widgets/course_progress_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const red = Color(0xFFD64545);
-const orange = Color(0xFFE8812F);
-const yellow = Color(0xFFE2B52B);
-const green = Color(0xFF3FA06A);
-
 void main() {
-  group('courseProgressColor', () {
-    test('red up to and including 20', () {
-      expect(courseProgressColor(0), red);
-      expect(courseProgressColor(20), red);
-    });
-
-    test('orange from 21 up to and including 40', () {
-      expect(courseProgressColor(21), orange);
-      expect(courseProgressColor(40), orange);
-    });
-
-    test('yellow from 41 up to and including 60', () {
-      expect(courseProgressColor(41), yellow);
-      expect(courseProgressColor(60), yellow);
-    });
-
-    test('green above 60, including the last stretch', () {
-      expect(courseProgressColor(61), green);
-      expect(courseProgressColor(80), green);
-      expect(courseProgressColor(100), green);
-    });
-  });
-
   group('CourseProgressBar', () {
     Future<void> pump(WidgetTester tester, int percent) async {
       await tester.pumpWidget(
@@ -51,7 +24,18 @@ void main() {
         find.byType(LinearProgressIndicator),
       );
       expect(bar.value, closeTo(0.4, 0.001));
-      expect(bar.valueColor?.value, orange);
+      expect(bar.valueColor?.value, AppPalette.light.primary);
+    });
+
+    testWidgets('a barely started course is brand colour, not a red alarm', (
+      tester,
+    ) async {
+      await pump(tester, 5);
+
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bar.valueColor?.value, AppPalette.light.primary);
     });
 
     testWidgets('a started-from-zero course shows 0%', (tester) async {

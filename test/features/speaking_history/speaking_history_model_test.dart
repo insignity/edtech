@@ -139,4 +139,50 @@ void main() {
       expect(lesson.latestAttemptAt, isNull);
     });
   });
+
+  group('failed attempts', () {
+    Map<String, dynamic> attempt(String id, String status, {String? at}) => {
+      'id': id,
+      'attempt_number': 1,
+      'status': status,
+      'overall_score': status == 'completed' ? 70 : null,
+      'created_at': at,
+    };
+
+    test('are left out of a lesson, and its date follows what is shown', () {
+      final lesson = SpeakingHistoryLesson.fromJson({
+        'id': 'lesson-1',
+        'title': 'Mixed',
+        'latest_attempt_at': '2026-12-13T19:50:02Z',
+        'attempts': [
+          attempt('a3', 'failed', at: '2026-12-13T19:50:02Z'),
+          attempt('a2', 'completed', at: '2026-12-10T10:00:00Z'),
+          attempt('a1', 'failed', at: '2026-12-09T10:00:00Z'),
+        ],
+      });
+
+      expect(lesson.attempts.map((a) => a.id), ['a2']);
+      expect(lesson.latestAttemptAt, DateTime.utc(2026, 12, 10, 10));
+    });
+
+    test('hide a lesson where every attempt failed', () {
+      final page = SpeakingHistoryModel.fromJson({
+        'count': 2,
+        'results': [
+          {
+            'id': 'only-failed',
+            'title': 'Muted mic',
+            'attempts': [attempt('f1', 'failed')],
+          },
+          {
+            'id': 'graded',
+            'title': 'Went fine',
+            'attempts': [attempt('g1', 'completed')],
+          },
+        ],
+      });
+
+      expect(page.lessons.map((l) => l.id), ['graded']);
+    });
+  });
 }

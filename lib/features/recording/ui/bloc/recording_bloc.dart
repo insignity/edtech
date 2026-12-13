@@ -230,6 +230,7 @@ class RecordingBloc extends Bloc<RecordingEvent, RecordingState> {
           onError: (Object error) => add(
             RecordingAnalysisFailed(
               error is AnalysisException ? error.message : null,
+              error is AnalysisException ? error.code : null,
             ),
           ),
           onDone: () => add(RecordingAnalysisFinished()),
@@ -302,6 +303,7 @@ class RecordingBloc extends Bloc<RecordingEvent, RecordingState> {
         duration: current.duration,
         levels: current.levels,
         message: event.message,
+        code: event.code,
       ),
     );
   }

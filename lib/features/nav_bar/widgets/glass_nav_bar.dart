@@ -34,7 +34,7 @@ class GlassNavBar extends StatelessWidget {
     this.itemKeys,
   });
 
-  static const double barHeight = 54;
+  static const double barHeight = 62;
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +124,8 @@ class _GlassNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = selected ? context.palette.primary : context.palette.gray;
+
     return Semantics(
       button: true,
       selected: selected,
@@ -136,7 +138,7 @@ class _GlassNavButton extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
-            width: 64,
+            width: 76,
             height: GlassNavBar.barHeight - 10,
             decoration: BoxDecoration(
               color: selected
@@ -144,10 +146,30 @@ class _GlassNavButton extends StatelessWidget {
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(GlassNavBar.barHeight),
             ),
-            child: Icon(
-              selected ? item.selectedIcon : item.icon,
-              size: 24,
-              color: selected ? context.palette.primary : context.palette.gray,
+            // An icon alone is a guess; the word under it is not.
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  selected ? item.selectedIcon : item.icon,
+                  size: 22,
+                  color: color,
+                ),
+                const SizedBox(height: 2),
+                // Already announced by the Semantics label above.
+                ExcludeSemantics(
+                  child: Text(
+                  item.label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.1,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: color,
+                  ),
+                ),
+                ),
+              ],
             ),
           ),
         ),

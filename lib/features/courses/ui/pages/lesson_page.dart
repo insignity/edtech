@@ -90,6 +90,7 @@ class _LessonPageState extends State<LessonPage> {
             keyTarget: step.key,
             shape: step.shape,
             radius: 16,
+            borderSide: TourStyle.outline,
             enableOverlayTab: true,
             contents: [
               TargetContent(
@@ -115,8 +116,11 @@ class _LessonPageState extends State<LessonPage> {
           curve: Curves.easeInOut,
         );
       },
-      colorShadow: AppColors.primaryDeep,
-      opacityShadow: 0.92,
+      colorShadow: TourStyle.shadow,
+      opacityShadow: TourStyle.opacity,
+      pulseEnable: false,
+      focusAnimationDuration: TourStyle.transition,
+      unFocusAnimationDuration: TourStyle.transition,
       paddingFocus: 6,
       textSkip: 'Skip',
       textStyleSkip: const TextStyle(
@@ -418,12 +422,36 @@ class _LessonPageState extends State<LessonPage> {
                   child: SingleChildScrollView(
                     controller: _scrollController,
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Text(
-                        lesson.description ?? '',
-                        style: context.text.bodyLarge,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // What the lesson asks of the learner, before they
+                        // start watching.
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.record_voice_over_outlined,
+                              size: 18,
+                              color: context.palette.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Watch the story, then retell it in your own '
+                                'words.',
+                                style:
+                                    context.text.bodyMedium! +
+                                    context.palette.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          lesson.description ?? '',
+                          style: context.text.bodyLarge,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -442,14 +470,32 @@ class _LessonPageState extends State<LessonPage> {
                     ],
                   ),
                   // The point of the lesson is the retelling.
-                  child: SizedBox(
-                    key: _recordKey,
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: _openRecording,
-                      icon: const Icon(Icons.mic_rounded),
-                      label: const Text('Record Retelling'),
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        key: _recordKey,
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: _openRecording,
+                          icon: const Icon(Icons.mic_rounded),
+                          label: const Text('Record Retelling'),
+                        ),
+                      ),
+                      // Done here: offer the way on, rather than a dead end.
+                      if (lesson.isCompleted && nav.next != null) ...[
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                _bloc.add(LessonLoad(nav.next!.id)),
+                            icon: const Icon(Icons.skip_next_rounded),
+                            label: const Text('Next lesson'),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
@@ -637,6 +683,11 @@ class _LessonVideoPlayer extends StatelessWidget {
                   child: _CoverVideo(controller: controller),
                 ),
                 _TapToPlay(controller: controller),
+                Positioned(
+                  left: 12,
+                  bottom: SeekBar.touchHeight + 8,
+                  child: _VideoTime(controller: controller),
+                ),
                 Positioned(
                   left: 0,
                   right: 0,
@@ -831,6 +882,42 @@ class _FullscreenVideoPageState extends State<FullscreenVideoPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// `0:42 / 2:10`, so the learner knows how much of the story is left.
+class _VideoTime extends StatelessWidget {
+  final VideoPlayerController controller;
+
+  const _VideoTime({required this.controller});
+
+  static String _format(Duration d) =>
+      '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        if (value.duration == Duration.zero) return const SizedBox.shrink();
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: Colors.black54,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            '${_format(value.position)} / ${_format(value.duration)}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -29,7 +29,11 @@ class ContinueButton extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         key: const Key('continue_button'),
-        color: palette.primary,
+        // Deep plum, the thread's ink, on the light ground; the lighter brand
+        // colour on dark, where plum would vanish.
+        color: Theme.of(context).brightness == Brightness.dark
+            ? palette.primary
+            : AppColors.primaryDeep,
         elevation: 8,
         shadowColor: AppColors.primaryDeep.withValues(alpha: 0.5),
         shape: const StadiumBorder(),

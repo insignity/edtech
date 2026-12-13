@@ -7,8 +7,8 @@ enum ScoreBand {
   weak;
 
   static ScoreBand of(int score) => switch (score) {
-    >= 90 => ScoreBand.strong,
-    >= 70 => ScoreBand.fair,
+    >= 80 => ScoreBand.strong,
+    >= 50 => ScoreBand.fair,
     _ => ScoreBand.weak,
   };
 }

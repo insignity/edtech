@@ -13,6 +13,9 @@ class CourseModel {
   final List<LessonModel>? lessons;
   final int? progressPercent;
 
+  /// The backend's `english_level` code, e.g. `upper-intermediate`.
+  final String? englishLevel;
+
   CourseModel({
     required this.id,
     required this.name,
@@ -21,6 +24,7 @@ class CourseModel {
     required this.lessonsCount,
     required this.lessons,
     this.progressPercent,
+    this.englishLevel,
   });
 
   factory CourseModel.fromJson(Map<String, dynamic> json) {
@@ -38,6 +42,7 @@ class CourseModel {
       lessonsCount: json['lessons_count'] as int,
       lessons: lessons,
       progressPercent: parseProgressPercent(json['progress_percent']),
+      englishLevel: json['english_level'] as String?,
     );
   }
 

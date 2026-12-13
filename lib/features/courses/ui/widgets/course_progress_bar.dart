@@ -1,17 +1,11 @@
 import 'package:edtech/core/theme/app_themes.dart';
 import 'package:flutter/material.dart';
 
-/// The bar's color for [percent]: red up to 20, orange up to 40, yellow up to
-/// 60, green above that. The upper bound of each band belongs to it.
-Color courseProgressColor(int percent) {
-  if (percent <= 20) return const Color(0xFFD64545);
-  if (percent <= 40) return const Color(0xFFE8812F);
-  if (percent <= 60) return const Color(0xFFE2B52B);
-  return const Color(0xFF3FA06A);
-}
-
-/// A course's progress as a colored bar with its percentage, or a "Done" badge
-/// once it reaches 100.
+/// A course's progress as a lavender bar with its percentage, or a "Done"
+/// badge once it reaches 100.
+///
+/// One brand colour at every stage: a course just started is a beginning, not
+/// a bad result, so it is not painted red.
 class CourseProgressBar extends StatelessWidget {
   final int percent;
 
@@ -21,8 +15,8 @@ class CourseProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final value = percent.clamp(0, 100);
-    final color = courseProgressColor(value);
 
     return Row(
       children: [
@@ -36,8 +30,8 @@ class CourseProgressBar extends StatelessWidget {
               builder: (context, fraction, _) => LinearProgressIndicator(
                 value: fraction,
                 minHeight: 8,
-                backgroundColor: context.palette.grayLight,
-                valueColor: AlwaysStoppedAnimation(color),
+                backgroundColor: palette.primarySoft.withValues(alpha: 0.6),
+                valueColor: AlwaysStoppedAnimation(palette.primary),
               ),
             ),
           ),
@@ -47,7 +41,7 @@ class CourseProgressBar extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: color,
+              color: palette.primary,
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Row(
@@ -70,7 +64,7 @@ class CourseProgressBar extends StatelessWidget {
           Text(
             '$value%',
             style: TextStyle(
-              color: color,
+              color: palette.onPrimaryLight,
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),

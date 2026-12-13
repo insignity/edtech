@@ -104,10 +104,19 @@ final class RecordingFailed extends RecordingState {
   /// What the backend said went wrong, when it said anything.
   final String? message;
 
+  /// The backend's error code, when it gave one.
+  final String? code;
+
   RecordingFailed({
     required this.path,
     required this.duration,
     required this.levels,
     this.message,
+    this.code,
   });
+
+  /// The recording reached the server but held no speech it could make out —
+  /// usually a muted or blocked microphone. Sending the same file again cannot
+  /// help; only a new recording can.
+  bool get noSpeech => code == 'empty_transcript';
 }

@@ -24,7 +24,10 @@ abstract class RecordingRepository {
 class AnalysisException implements Exception {
   final String message;
 
-  const AnalysisException(this.message);
+  /// The backend's error code, such as `empty_transcript`, when it gave one.
+  final String? code;
+
+  const AnalysisException(this.message, {this.code});
 
   @override
   String toString() => message;
@@ -124,6 +127,7 @@ class RecordingRepositoryImpl implements RecordingRepository {
       throw AnalysisException(
         attempt.error?.message ??
             'The recording could not be processed. Please try again.',
+        code: attempt.error?.code,
       );
     }
 

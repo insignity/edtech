@@ -18,7 +18,7 @@ class AttemptDetailsRoute extends PageRouteInfo<AttemptDetailsRouteArgs> {
     required String attemptId,
     required String lessonId,
     required String lessonTitle,
-    required int attemptNumber,
+    DateTime? attemptAt,
     int? delta,
     List<PageRouteInfo>? children,
   }) : super(
@@ -28,7 +28,7 @@ class AttemptDetailsRoute extends PageRouteInfo<AttemptDetailsRouteArgs> {
            attemptId: attemptId,
            lessonId: lessonId,
            lessonTitle: lessonTitle,
-           attemptNumber: attemptNumber,
+           attemptAt: attemptAt,
            delta: delta,
          ),
          initialChildren: children,
@@ -46,7 +46,7 @@ class AttemptDetailsRoute extends PageRouteInfo<AttemptDetailsRouteArgs> {
           attemptId: args.attemptId,
           lessonId: args.lessonId,
           lessonTitle: args.lessonTitle,
-          attemptNumber: args.attemptNumber,
+          attemptAt: args.attemptAt,
           delta: args.delta,
         ),
       );
@@ -60,7 +60,7 @@ class AttemptDetailsRouteArgs {
     required this.attemptId,
     required this.lessonId,
     required this.lessonTitle,
-    required this.attemptNumber,
+    this.attemptAt,
     this.delta,
   });
 
@@ -72,13 +72,13 @@ class AttemptDetailsRouteArgs {
 
   final String lessonTitle;
 
-  final int attemptNumber;
+  final DateTime? attemptAt;
 
   final int? delta;
 
   @override
   String toString() {
-    return 'AttemptDetailsRouteArgs{key: $key, attemptId: $attemptId, lessonId: $lessonId, lessonTitle: $lessonTitle, attemptNumber: $attemptNumber, delta: $delta}';
+    return 'AttemptDetailsRouteArgs{key: $key, attemptId: $attemptId, lessonId: $lessonId, lessonTitle: $lessonTitle, attemptAt: $attemptAt, delta: $delta}';
   }
 
   @override
@@ -89,7 +89,7 @@ class AttemptDetailsRouteArgs {
         attemptId == other.attemptId &&
         lessonId == other.lessonId &&
         lessonTitle == other.lessonTitle &&
-        attemptNumber == other.attemptNumber &&
+        attemptAt == other.attemptAt &&
         delta == other.delta;
   }
 
@@ -99,7 +99,7 @@ class AttemptDetailsRouteArgs {
       attemptId.hashCode ^
       lessonId.hashCode ^
       lessonTitle.hashCode ^
-      attemptNumber.hashCode ^
+      attemptAt.hashCode ^
       delta.hashCode;
 }
 

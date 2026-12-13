@@ -50,11 +50,9 @@ void main() {
       makeLesson(id: 'l3', name: 'Three'),
     ]);
 
-    // Lesson 1 shows its number; 2 and 3 show a lock instead.
-    expect(find.text('1'), findsOneWidget);
+    // Lesson 1 is up next; 2 and 3 are locked.
+    expect(find.text('Up next'), findsOneWidget);
     expect(find.byKey(const Key('lesson_lock')), findsNWidgets(2));
-    expect(find.text('2'), findsNothing);
-    expect(find.text('3'), findsNothing);
     expect(find.text('Finish the previous lesson to unlock'), findsNWidgets(2));
   });
 
@@ -67,11 +65,9 @@ void main() {
       makeLesson(id: 'l3', name: 'Three'),
     ]);
 
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
     expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Up next'), findsOneWidget);
     expect(find.byKey(const Key('lesson_lock')), findsOneWidget);
-    expect(find.text('3'), findsNothing);
   });
 
   testWidgets('tapping a locked lesson explains why and goes nowhere', (
@@ -101,4 +97,43 @@ void main() {
       expect(find.text('Hidden Gem'), findsOneWidget);
     },
   );
+
+  group('up-next cover', () {
+    testWidgets('shows the next lesson, with Continue once one is done', (
+      tester,
+    ) async {
+      await pumpCourse(tester, [
+        makeLesson(id: 'l1', name: 'One', isCompleted: true),
+        makeLesson(id: 'l2', name: 'Two'),
+        makeLesson(id: 'l3', name: 'Three'),
+      ]);
+
+      expect(find.text('UP NEXT · LESSON 2 OF 3'), findsOneWidget);
+      // On the cover and in the list.
+      expect(find.text('Two'), findsNWidgets(2));
+      expect(find.text('Continue'), findsOneWidget);
+    });
+
+    testWidgets('a fresh course offers to start its first lesson', (
+      tester,
+    ) async {
+      await pumpCourse(tester, [
+        makeLesson(id: 'l1', name: 'One'),
+        makeLesson(id: 'l2', name: 'Two'),
+      ]);
+
+      expect(find.text('UP NEXT · LESSON 1 OF 2'), findsOneWidget);
+      expect(find.text('Start lesson'), findsOneWidget);
+    });
+
+    testWidgets('a finished course shows itself and no button', (tester) async {
+      await pumpCourse(tester, [
+        makeLesson(id: 'l1', name: 'One', isCompleted: true),
+        makeLesson(id: 'l2', name: 'Two', isCompleted: true),
+      ]);
+
+      expect(find.text('COURSE COMPLETE'), findsOneWidget);
+      expect(find.byKey(const Key('up_next_open')), findsNothing);
+    });
+  });
 }

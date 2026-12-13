@@ -8,7 +8,7 @@ import 'package:edtech/features/courses/models/courses_model.dart';
 import 'package:edtech/features/courses/ui/bloc/courses/courses_bloc.dart';
 import 'package:edtech/features/courses/ui/pages/courses_page.dart';
 import 'package:edtech/features/courses/ui/widgets/continue_button.dart';
-import 'package:edtech/features/courses/ui/widgets/course_tile.dart';
+import 'package:edtech/features/courses/ui/widgets/course_thread.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,11 +104,14 @@ void main() {
       course(3, progress: 100),
     ], size: size);
 
-    expect(find.byType(CourseTile), findsNWidgets(3));
+    expect(
+      find.byType(CourseThreadTile, skipOffstage: false),
+      findsNWidgets(3),
+    );
     expect(maxScroll(tester), 0);
 
     // The last card ends above the navbar, not under it.
-    final bottom = tester.getBottomLeft(find.byType(CourseTile).last).dy;
+    final bottom = tester.getBottomLeft(find.byType(CourseThreadTile).last).dy;
     expect(bottom, lessThanOrEqualTo(size.height - 90));
   });
 
@@ -132,15 +135,20 @@ void main() {
 
     // A RenderFlex overflow would have failed the test by now.
     expect(tester.takeException(), isNull);
+    // Every course is on the thread, the long name wrapped rather than lost.
     expect(
-      tester.getSize(find.byType(CourseTile).first).height,
-      greaterThanOrEqualTo(150),
+      find.byType(CourseThreadTile, skipOffstage: false),
+      findsNWidgets(3),
+    );
+    expect(
+      find.textContaining('An extremely long course name'),
+      findsOneWidget,
     );
   });
 
   testWidgets('more than three courses scroll', (tester) async {
     await pumpPage(tester, [
-      for (var i = 1; i <= 5; i++) course(i, progress: 10 * i),
+      for (var i = 1; i <= 9; i++) course(i, progress: 10 * i),
     ], size: const Size(390, 844));
 
     expect(maxScroll(tester), greaterThan(0));
@@ -203,7 +211,7 @@ void main() {
       ], size: const Size(390, 844));
 
       expect(maxScroll(tester), 0);
-      final lastCard = tester.getRect(find.byType(CourseTile).last);
+      final lastCard = tester.getRect(find.byType(CourseThreadTile).last);
       final button = tester.getRect(find.byKey(const Key('continue_button')));
       expect(lastCard.bottom, lessThanOrEqualTo(button.top));
     });

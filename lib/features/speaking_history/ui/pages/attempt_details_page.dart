@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/attempt_details_bloc.dart';
+import '../widgets/history_lesson_card.dart' show formatHistoryDateTime;
 
 /// A past result, opened from the history list.
 ///
@@ -18,7 +19,10 @@ class AttemptDetailsPage extends StatelessWidget implements AutoRouteWrapper {
   final String attemptId;
   final String lessonId;
   final String lessonTitle;
-  final int attemptNumber;
+
+  /// When the attempt was made; shown in place of an attempt number, which
+  /// skips over the failed attempts History leaves out.
+  final DateTime? attemptAt;
   final int? delta;
 
   const AttemptDetailsPage({
@@ -26,7 +30,7 @@ class AttemptDetailsPage extends StatelessWidget implements AutoRouteWrapper {
     required this.attemptId,
     required this.lessonId,
     required this.lessonTitle,
-    required this.attemptNumber,
+    this.attemptAt,
     this.delta,
   });
 
@@ -44,7 +48,7 @@ class AttemptDetailsPage extends StatelessWidget implements AutoRouteWrapper {
       body: SafeArea(
         child: Column(
           children: [
-            _Header(title: lessonTitle, attemptNumber: attemptNumber),
+            _Header(title: lessonTitle, attemptAt: attemptAt),
             Expanded(
               child: BlocBuilder<AttemptDetailsBloc, AttemptDetailsState>(
                 builder: (context, state) => switch (state) {
@@ -74,9 +78,9 @@ class AttemptDetailsPage extends StatelessWidget implements AutoRouteWrapper {
 
 class _Header extends StatelessWidget {
   final String title;
-  final int attemptNumber;
+  final DateTime? attemptAt;
 
-  const _Header({required this.title, required this.attemptNumber});
+  const _Header({required this.title, required this.attemptAt});
 
   @override
   Widget build(BuildContext context) {
@@ -102,10 +106,11 @@ class _Header extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  'Attempt $attemptNumber',
-                  style: context.text.labelMedium! + context.palette.gray,
-                ),
+                if (attemptAt != null)
+                  Text(
+                    formatHistoryDateTime(attemptAt!),
+                    style: context.text.labelMedium! + context.palette.gray,
+                  ),
               ],
             ),
           ),

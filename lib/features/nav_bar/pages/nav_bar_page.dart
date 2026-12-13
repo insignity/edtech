@@ -4,7 +4,6 @@ import 'package:auto_route/auto_route.dart';
 import 'package:edtech/core/router/app_router.dart';
 import 'package:edtech/core/services/onboarding/onboarding_service.dart';
 import 'package:edtech/core/sl/injection.dart';
-import 'package:edtech/core/theme/app_themes.dart';
 import 'package:edtech/features/nav_bar/widgets/glass_nav_bar.dart';
 import 'package:edtech/shared/widgets/tour_tip.dart';
 import 'package:flutter/material.dart';
@@ -72,8 +71,11 @@ class _NavBarPageState extends State<NavBarPage> {
           'Your account. You can also log out or delete it from here.',
         ),
       ],
-      colorShadow: AppColors.primaryDeep,
-      opacityShadow: 0.92,
+      colorShadow: TourStyle.shadow,
+      opacityShadow: TourStyle.opacity,
+      pulseEnable: false,
+      focusAnimationDuration: TourStyle.transition,
+      unFocusAnimationDuration: TourStyle.transition,
       paddingFocus: 6,
       textSkip: 'Skip',
       textStyleSkip: const TextStyle(
@@ -94,6 +96,7 @@ class _NavBarPageState extends State<NavBarPage> {
       keyTarget: _tabKeys[index],
       shape: ShapeLightFocus.RRect,
       radius: 16,
+      borderSide: TourStyle.outline,
       enableOverlayTab: true,
       contents: [
         TargetContent(

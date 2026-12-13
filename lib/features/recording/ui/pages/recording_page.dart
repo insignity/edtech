@@ -497,7 +497,9 @@ class _Failed extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            "Couldn't process the recording",
+            state.noSpeech
+                ? "We couldn't hear you"
+                : "Couldn't process the recording",
             textAlign: TextAlign.center,
             style: context.text.titleLarge,
           ),
@@ -505,11 +507,14 @@ class _Failed extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 260),
             child: Text(
-              // The backend hands back a message meant for the learner; fall
-              // back to reassurance when the failure was on our side.
-              state.message ??
-                  'Something went wrong on our side. Your recording is still '
-                      'here — try sending it again.',
+              state.noSpeech
+                  ? 'Check that your microphone is on and not muted, then '
+                        'record again and speak clearly.'
+                  // The backend hands back a message meant for the learner;
+                  // fall back to reassurance when the failure was on our side.
+                  : state.message ??
+                        'Something went wrong on our side. Your recording is '
+                            'still here — try sending it again.',
               textAlign: TextAlign.center,
               style: context.text.bodyMedium,
             ),
@@ -520,12 +525,21 @@ class _Failed extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ElevatedButton(
-                  onPressed: () => context.read<RecordingBloc>().add(
-                    RecordingSubmitted(lessonId),
+                if (state.noSpeech)
+                  ElevatedButton.icon(
+                    onPressed: () => context.read<RecordingBloc>().add(
+                      RecordingDiscarded(),
+                    ),
+                    icon: const Icon(Icons.mic_rounded),
+                    label: const Text('Record again'),
+                  )
+                else
+                  ElevatedButton(
+                    onPressed: () => context.read<RecordingBloc>().add(
+                      RecordingSubmitted(lessonId),
+                    ),
+                    child: const Text('Retry'),
                   ),
-                  child: const Text('Retry'),
-                ),
                 const SizedBox(height: 10),
                 OutlinedButton(
                   onPressed: () => context.router.maybePop(),

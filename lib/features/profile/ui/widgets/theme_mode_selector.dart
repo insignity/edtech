@@ -2,9 +2,8 @@ import 'package:edtech/core/services/theme/theme_service.dart';
 import 'package:edtech/core/theme/app_themes.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../shared/extensions/extensions.dart';
-
-/// "Appearance": light, dark, or whatever the phone is set to.
+/// Light, dark, or whatever the phone is set to. Untitled: the section it sits
+/// in already says "Appearance".
 class ThemeModeSelector extends StatelessWidget {
   final ThemeService service;
 
@@ -17,8 +16,6 @@ class ThemeModeSelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Appearance', style: context.text.titleMedium),
-        const SizedBox(height: 10),
         ValueListenableBuilder<ThemeMode>(
           valueListenable: service,
           builder: (context, mode, _) => SizedBox(
